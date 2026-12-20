@@ -1,0 +1,71 @@
+# RODADA 72 — BUILD MÍNIMO COMBINADO (58M + 70) + UBIFS + SIGNAPK (OFF-DEVICE)
+Data: 2026-12-20
+Base original: 57_player_original_para_patch.elf
+SHA-256 original: 56bd1ad621e50b6bc441cc6471706f8dd3c1873573ba61317255d8dd2fa5d621
+
+========================================================================
+1. MERGE AUDITADO: 58M (CACHE D + FIXES) + 70 (FISHER-YATES O(N))
+========================================================================
+- Arquivo: 72_player_58m_70_experimental.elf
+- Tamanho: 8.140.506 bytes (idêntico ao original)
+- Bytes alterados: 1.500 (58M) + 333 (70) = 1.833 bytes
+- Sobreposição: 0 bytes
+- ELF Header: IDÊNTICO ao original
+- DYNAMIC Section: IDÊNTICA ao original (zero novas dependências glibc 2.16)
+- Log de auditoria: 72_qemu_combinado_resultado.txt
+- Originais (player e 57_) mantidos INTACTOS (56bd1ad6...).
+
+========================================================================
+2. REEXECUÇÃO DAS DUAS SUÍTES QEMU SOBRE 72_player_58m_70_experimental.elf
+========================================================================
+- Suíte 58M (21 cenários, blob + trampoline + getter + 5 hooks reais):
+  58M-FULL-QEMU-ALL-OK (21/21 scenarios passed, 0 leaks)
+- Suíte 70 (Fisher-Yates O(N) vs O(N²) original):
+  * N = 4.000: 0,0367 s -> 0,0003 s (146,8x mais rápido, 1x16 KB vs 2x16 KB)
+  * N = 20.000: 0,0009 s (1x80 KB, 0 leaks) vs ~0,9 s projetado no original
+  70-SHUFFLE-ON-QEMU-ALL-OK (0 leaks)
+
+========================================================================
+3. IMAGEM UBIFS MÍNIMA: 72_system_minimal_58m_70.ubi
+========================================================================
+- Gerada via fakeroot + mkfs.ubifs com geometria exata da Rodada 71:
+  -m 2048 -e 126976 -c 2048 -x lzo -j 8388608 -l 5 -R 0
+- Tamanho original: 70.090.752 bytes (552 LEBs)
+- Tamanho 72_:      70.090.752 bytes (552 LEBs, diff = +0 bytes!)
+- Folga em mtd3:    13.795.328 bytes (partição 80 MB)
+- Chunks 8-LEB:     69 (1.015.808 bytes/chunk) -> update.xml e
+                    update000.zip..update005.zip (x-loader/xImage) permanecem
+                    100% BIT-FOR-BIT ORIGINAIS!
+- Diff completo de manifesto canônico (2.135 entradas, incl. 326 symlinks,
+  modos octais, UID:GID e SHA-256 de TODOS os arquivos):
+  EXATAMENTE 1 LINHA ALTERADA:
+    -F usr/project/bin/player 0775 1010:1010 8140506 56bd1ad6...d621
+    +F usr/project/bin/player 0775 1010:1010 8140506 9bd40307...bc9f
+
+========================================================================
+4. ASSINADOR/VERIFICADOR ANDROID SIGNAPK WHOLE-FILE (72_signapk_wholefile.py)
+========================================================================
+- Formato confirmado nos arquivos reais de M3Pro.zip:
+  * update000.zip: SIGNAPK-VERIFY-OK (fingerprint 86:A8:4A:FF...56:31)
+  * update074.zip: SIGNAPK-VERIFY-OK (fingerprint 86:A8:4A:FF...56:31)
+  * Prefixo exato no comentário EOCD: b"signed by SignApk\x00"
+  * Footer whole-file 6B: (sig_start, 0xFFFF, comment_len)
+  * Verificado com openssl cms -verify -binary (CERT.RSA + whole-file!)
+- Round-trip sign -> verify com chave efêmera RSA-2048 (/tmp):
+  SIGNAPK-SIGN-AND-VERIFY-OK
+
+========================================================================
+5. VEREDITO ATUAL PARA FLASH NO APARELHO: NO-GO (PENDÊNCIAS EXTERNAS)
+========================================================================
+O que falta para ir de "pronto off-device" para "teste controlado":
+1. Par público oficial AOSP testkey (testkey.pk8 + testkey.x509.pem com
+   SHA-256 fingerprint exato 86:A8:4A:FF:2D:A0:E2:4D:B2:B7:C9:60:CF:88:
+   CF:73:1F:71:74:F8:60:80:53:37:07:20:EC:21:B1:88:56:31) para assinar
+   os chunks system.ubi_XXX modificados (sem tocar update000..005.zip).
+2. Confirmar que o recovery oficial do M3 Pro aceita e restaura o
+   M3Pro.zip ORIGINAL (fb030a84...) a partir do cartão microSD antes de
+   qualquer experimento.
+3. Autorização explícita do usuário + backup seguro antes de qualquer teste.
+
+Nenhum arquivo foi enviado ou gravado no aparelho.
+Progresso global mantido em 45% (sem tabela de pesos de 19/12).

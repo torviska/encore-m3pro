@@ -1,0 +1,168 @@
+# RODADA 65 — ETAPA D: AUDITORIA COMPLETA 57/58L + REEXECUÇÃO QEMU
+Data: 2026-12-20
+Base original: 57_player_original_para_patch.elf
+SHA-256 original: 56bd1ad621e50b6bc441cc6471706f8dd3c1873573ba61317255d8dd2fa5d621
+Candidato 58L: 58l_player_cache_titles_safe_experimental.elf
+SHA-256 58L: dda25e85067db82268c5fb32031c0c24f7b27ebb2748bc339d9aa8a9061f4852
+Helper 58j: 58j_cache_helpers_safe.bin
+SHA-256 58j: 20c6be03d94d96816430141e67b710ae7c412c65e9cac72e2bfafa7dbe38da67
+
+AVISO: Auditoria estática + QEMU com APIs/SQLite simulados. Nenhum ELF foi
+modificado, nenhum arquivo foi enviado ou gravado no FiiO M3 Pro.
+58L NÃO está aprovado para instalação no aparelho (ver achado crítico #1).
+
+========================================================================
+1. REEXECUÇÃO DAS SUÍTES QEMU DO 58L (qemu-mipsel 8.2.2)
+========================================================================
+Log completo salvo em: 65_qemu_58l_reexecucao.txt
+- 58l_test_qemu_epilogue.sh:             EXIT 0 — EPILOGUE-TRAMPOLINE-OK
+- 58l_test_real_blob_qemu.sh:            EXIT 0 — 58L-REAL-BLOB-ALL-OK (casos 0–10)
+- 58l_test_real_hook_trampoline_qemu.sh: EXIT 0 — 58L-REAL-HOOK-TRAMPOLINE-ALL-OK (casos 0–10)
+- 58l_test_secondary_hooks_qemu.sh:      EXIT 0 — 58L-SECONDARY-HOOKS-ALL-OK
+- 58l_test_full_lifecycle_qemu.sh:       EXIT 0 — 58L-FULL-LIFECYCLE-ALL-OK (casos 0–10)
+
+Limite: APIs/SQLite/safe_release/malloc simulados. Não executa o firmware
+completo nem song.db real.
+
+========================================================================
+2. AUDITORIA ESTRUTURAL 57 vs 58L
+========================================================================
+- Tamanhos idênticos: 8.140.506 bytes.
+- PT_LOAD RX expandido de 0x6c8640 para 0x6c9000 (VA 0x00400000..0x00ac9000).
+- PT_LOAD RW seguinte inalterado (offset 0x6c9000, VA 0x00ad9000, filesz 0x17f0c).
+- Blob 58j em 0x00ac8640..0x00ac8baa (1.387 bytes).
+- Trampoline em 0x00ac8bac..0x00ac8bc7 (28 bytes).
+- Espaço zero remanescente em RX: 0x00ac8bc8..0x00ac9000 = 1.080 bytes (all_zero=True).
+- Hooks confirmados no disassembly de 58L:
+  * 0x005bdc38: jal 0x00ac8640 (fiocache_build); delay slot lw a0,32(s8)
+  * 0x005bdc40: j 0x00ac8bac (trampoline); delay slot nop
+  * 0x005bdc84: jal 0x00ac8a54 (fiocache_release_ids_and_cache)
+  * 0x005bddf0: jal 0x00ac8adc (fiocache_destroy_dataset)
+  * 0x005be040: jal 0x00ac8968 (fiocache_get_title); delay slot lw a2,40(s8)
+
+========================================================================
+3. AUDITORIA REAL EM 57_player_original_para_patch.elf
+   (substitui e fecha as lacunas de 61/62/63)
+========================================================================
+3.1 Tamanho e mapa completo de callbacks de create_db_song_data_set (0x005bd5f0)
+- Alocação dataset: calloc(1, 0xcc) = 204 bytes (offsets +0x00..+0xcb).
+- Alocação wrapper: calloc(1, 0x48) = 72 bytes; wrapper+0x44 (68) -> dataset.
+- Callbacks do wrapper:
+  * +0x00 -> 0x005bd8b0 db_load_data
+  * +0x04 -> 0x005bdc58 db_unload_data
+  * +0x08 -> 0x005bdd28 db_data_set_destroy
+  * +0x0c -> 0x005bde24 db_data_set_get_count
+  * +0x10 -> 0x005bfe0c db_song_data_set_remove
+  * +0x14 -> 0x005bea20 db_song_data_set_add_like
+  * +0x18 -> 0x005bf36c db_song_data_set_add_list
+  * +0x1c -> 0x005bde5c db_data_get_item
+  * +0x20 -> 0x005be9e8 db_song_get_playing
+  * +0x24 -> 0x005be330 db_song_update_playing
+  * +0x30 -> 0x005c0720 db_song_get_delete_tips
+  * +0x34 -> 0x005c0764 db_song_quick_search
+  * +0x38 -> 0x005c08f0 db_song_get_sort_code
+  * +0x3c -> 0x005c093c db_song_cue_iso_position
+- Callbacks do dataset:
+  * +0x9c -> 0x005be070 db_song_item_get_icon
+  * +0xa0 -> 0x005be004 db_song_item_get_title
+  * +0xa4 -> 0x005be304 db_song_item_get_artist (stub, retorna NULL)
+  * +0xa8 -> 0x005be2a0 db_song_item_get_action_icon
+  * +0xb0 -> 0x005bdeac db_song_item_click
+  * +0xb4 -> 0x005bdf68 db_song_item_mark
+  * +0xb8 -> 0x005bdfa8 db_song_item_get_mark
+- db_song_item_destroy (0x005bdfe0): no-op (retorna imediatamente).
+
+3.2 Offsets +188/+192/+196/+200/+204 em TODOS os 21 callbacks
+- +0xbc (188..191): ZERO acessos não-stack encontrados. LIVRE dentro de 0xCC.
+- +0xc0 (192..195): ZERO acessos não-stack encontrados. LIVRE dentro de 0xCC.
+- +0xc4 (196..199): ZERO acessos não-stack encontrados. LIVRE dentro de 0xCC.
+- +0xc8 (200..203): EM USO por db_load_data, db_song_quick_search e db_song_cue_iso_position.
+- +0xcc (204+):     FORA da struct alocada (calloc(1, 0xcc)).
+
+Consequência: existem 12 bytes livres contíguos (+0xbc, +0xc0, +0xc4) dentro
+da própria struct db_song_data_set.
+
+3.3 Global DB manager (0x00af0f10)
+- Confirmado (lui 0xaf + offset 3856 = 0x00af0f10) em:
+  InitDb (0x00474f00), get_db (0x00475018), release_db (0x00476130),
+  DestroyDb (0x00474fb4) e query_song_name_by_id (0x005d8d8c, recentes).
+- Atenção: existem duas funções com símbolo query_song_name_by_id:
+  * 0x005be0c4 (lista principal — alvo do hook em 0x005be040)
+  * 0x005d8d8c (músicas recentes — NÃO afetada pelo hook)
+
+3.4 Contrato de retorno / OOM de db_song_item_get_title (0x005be004)
+- Inicializa local title = NULL (0x005be01c).
+- Chama query_song_name_by_id(&title, id) e IGNORA o código de retorno.
+- Define *need_free = 1 (0x005be04c..0x005be050) e retorna title (ou NULL).
+- Logo, o comportamento de fiocache_get_title em OOM (*out = NULL, retorno 0)
+  é compatível com o contrato do caller.
+
+3.5 Layout de registro / indexação
+- db_data_get_item (0x005bde5c): retorna dataset->records (+0x34) + idx * 12.
+- db_song_item_get_title: item = row+8; id = *(item+0); dataset = *(item+8).
+- Confirmado exatamente conforme usado em fiocache_get_title.
+
+3.6 Fluxo de show_song_win_list_ex (0x005dbe9c..0x005dbeec)
+- Chama create_db_song_data_set, em seguida chama wrapper+0 (db_load_data),
+  depois wrapper+0x0c (get_count). Único jal direto a create_db_song_data_set
+  no intervalo 0x005bd000..0x005dd000.
+
+========================================================================
+4. ACHADOS DE RISCO / BUGS CONFIRMADOS NO 58L
+========================================================================
+[CRÍTICO #1] Dessincronia + vazamento em db_song_data_set_remove (0x005bfe0c)
+- Evidência (0x005c01dc..0x005c02e8):
+  Ao excluir faixa(s) na lista principal, db_song_data_set_remove:
+  1) Desloca dataset->ids[j] = ids[j+1] (0x005c01dc..0x005c020c);
+  2) Desloca dataset->records[j] = records[j+1] (12B/reg, 0x005c0210..0x005c0260);
+  3) Decrementa dataset->count em *(dataset + 0x20) (0x005c02e8).
+- O candidato 58L NÃO possui hook em db_song_data_set_remove!
+- Consequência real após apagar uma faixa da lista principal:
+  a) Todos os itens após o índice removido passam a exibir o TÍTULO DA
+     FAIXA ERRADA (index = (row - records) / 12 lê o slot deslocado do cache).
+  b) Ao sair/descarregar a lista, release_dataset_cache() usa o dataset->count
+     JÁ DECREMENTADO, vazando os últimos K títulos alocados.
+- Correção recomendada (candidato 58M futuro):
+  * Guardar cached_count em +0xc4 (liberando sempre 0..cached_count-1), E
+  * Hookar db_song_data_set_remove para invalidar o cache (ou deslocar
+    offsets[j] = offsets[j+1] junto com ids/records).
+
+[MÉDIO #2] Possível vazamento em recarga dupla de db_load_data
+- fiocache_build() atribui *(dataset + 0xbc) = cache sem liberar cache anterior
+  se db_load_data() for chamada duas vezes no mesmo dataset sem unload prévio.
+- Correção trivial no 58M: chamar release_dataset_cache(dataset) no início.
+
+[ARQUITETURA #3] Custo e fragmentação da estratégia B (58j/58l)
+- Conforme Etapa C (64_relatorio_benchmark_sqlite_sintetico_20k.txt):
+  * B (20k bind/step/ID + 20k malloc): ~180k VM steps, ~922 KB est. MIPS em
+    20.001 chunks de heap.
+  * D (scan único SELECT ID,TITLE,NAME FROM SONG + pool contíguo com
+    shrink-to-fit): ~100k VM steps, 16x–26x mais rápido no preload sintético,
+    ~692 KB em apenas 2 alocações (economia de ~225 KB / -25%).
+
+========================================================================
+5. VIABILIDADE DA ESTRATÉGIA D (FUTURO CANDIDATO 58M)
+========================================================================
+Todos os símbolos PLT e SQLite necessários existem no ELF original:
+- PLT: qsort@plt (0xac6da0), realloc@plt (0xac6ed0), calloc@plt (0xac6fb0),
+       memset@plt (0xac7100), free@plt (0xac7450), memcpy@plt (0xac77b0),
+       strlen@plt (0xac7800), malloc@plt (0xac7c70), memmove@plt (0xac7ed0).
+- SQLite/DB: sqlite3_prepare_v2 (0x7f6568), sqlite3_step (0x7e0244),
+             sqlite3_column_int (0x7697ac), sqlite3_column_text (0x792884),
+             sqlite3_reset (0x7d68dc), sqlite3_finalize (0x7d2d3c),
+             get_db (0x475018), release_db (0x476130), safe_release (0x53a4c0).
+- Espaço em db_song_data_set: 12 bytes livres (+0xbc pool, +0xc0 offsets,
+  +0xc4 cached_count/flags).
+- Espaço em cave RX (0x00ac8640..0x00ac8fff): 2.496 bytes totais (suficiente
+  para helper D compacto em C freestanding com -Os).
+- Filtragem por categoria/artista preservada: o scan único lê (ID, TITLE, NAME)
+  e casa cada ID com o vetor dataset->ids[0..count-1] já filtrado via busca
+  binária em mapa (id -> idx).
+
+========================================================================
+6. LIMITES E SEGURANÇA
+========================================================================
+- Este relatório não valida execução no hardware FiiO M3 Pro, nem SQLite real
+  com /data/userfs/song.db, nem UI real / concorrência prolongada.
+- original/M3Pro.zip está corrompido (CRC update047.zip); usar apenas M3Pro.zip.
+- Progresso global mantido em 45% (tabela de pesos de 19/12 ausente).

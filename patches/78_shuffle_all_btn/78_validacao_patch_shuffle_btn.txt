@@ -1,0 +1,35 @@
+# RODADA 78 — VALIDACAO DO PATCH SHUFFLE ALL UI
+57_original SHA-256 : 56bd1ad621e50b6bc441cc6471706f8dd3c1873573ba61317255d8dd2fa5d621
+72_base     SHA-256 : 9bd4030715aa5e2fa7d9c0ee66cb42d2a018d7327bd59900673c3877e2d7bc9f
+78_blob     SHA-256 : 42dca08f250b6a99064ff3c4d3fdc3f79a99d56135160fb0f70aba8d78eb9aa6 (432 bytes)
+78_patched  SHA-256 : eb7f80cadecfde0d6b816dbfee1c368b34b202e11ea2dc2734c04eb2428dc102 (8140506 bytes)
+
+Hook:
+  VA        : 0x005dc36c (show_song_win_list_ex)
+  Original  : 0x0c1a30fe (jal create_title_container_win)
+  Novo      : 0x0c2b2394 (jal fioui_create_song_list_win)
+
+Cave RX:
+  Faixa     : 0x00ac8e50..0x00ac9000 (432/432 bytes)
+  Guarda    : 0x00ac8e4c..0x00ac8e50 (4 bytes zerados apos 58M epilogue_trampoline)
+  Livres    : 0 bytes
+
+Auditoria estrita:
+  Bytes alterados vs 72_     : 313 (esperado <= 436)
+  Bytes nao autorizados      : 0
+  Sobreposicao com 58M + 70  : 0 bytes (0 = OK)
+  Bytes totais vs 57_        : 2146 (1833 de 58M+70 + 313 de 78_)
+  Program Headers (PT_LOAD)  : IDENTICOS
+  DYNAMIC                    : IDENTICO
+
+Disassembly do hook em 78_:
+/home/antigravity/FiiO-M3Pro/78_player_58m_70_shuffle_btn.elf:     file format elf32-tradlittlemips
+
+
+Disassembly of section .text:
+
+005dc36c <show_song_win_list_ex+0x52c>:
+  5dc36c:	0c2b2394 	jal	ac8e50 <snd_pcm_status_dump@plt+0x820>
+  5dc370:	00000000 	nop
+
+STATUS: 78-PATCH-AUDIT-OK

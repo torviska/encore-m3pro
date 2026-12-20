@@ -1,0 +1,16 @@
+=== RODADA 66 — PATCH CANDIDATO 58M CONCLUIDO ===
+Original SHA-256:    56bd1ad621e50b6bc441cc6471706f8dd3c1873573ba61317255d8dd2fa5d621
+Blob 58M SHA-256:    d13817451098798465754204a67702771a72a96d9aea989d45907130f8322ff2 (2032 bytes)
+Output:              66_player_58m_experimental.elf
+Output SHA-256:      71952d7763c0373f7d3bbcc8f56d261b021ab61e711325834fc8b1189820cb77
+Tamanho preservado:  8140506 bytes
+Bytes alterados:     1500 (fora das regioes autorizadas: 0)
+Cave livre restante: 436 bytes
+Simbolos linkados:
+  fiocache_build                     @ 0x00ac8710
+  fiocache_get_title                 @ 0x00ac8b90
+  fiocache_release_ids_and_cache     @ 0x00ac8d3c
+  fiocache_destroy_dataset           @ 0x00ac8d74
+  fiocache_finalize_and_invalidate   @ 0x00ac8dbc
+  epilogue_trampoline                @ 0x00ac8e30 (28 bytes)
+58M-PATCH-AUDIT-OK

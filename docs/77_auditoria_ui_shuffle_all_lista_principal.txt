@@ -1,0 +1,73 @@
+# RODADA 77 — AUDITORIA DE UI MINIGUI PARA "SHUFFLE ALL" NA LISTA PRINCIPAL
+Data: 2026-12-20
+ELF analisado: 57_player_original_para_patch.elf (read-only)
+
+========================================================================
+1. ANATOMIA DA JANELA show_song_win_list_ex (0x005dbe40..0x005dc478)
+========================================================================
+- Resolução lógica: 340 x 800 px (status bar y=0..32, conteúdo y=33..799).
+- Barra de título: container_get_title_height() = 66 px (340 x 66 px).
+- Lista virtualizada: create_file_scroll_list_view(wrapper) em (0, 0, 340, 701).
+- Barra direita vertical (A–Z quick search):
+  slv_enable_right_action_vertical(list_view, 1) (quando flag != 1 && flag != 2).
+- Container da janela: create_title_container_win(title, list_view, 1)
+  -> chama create_title_container_win_ex (0x0068c360)
+  -> chama create_j3_container_view_ex (0x00624d70)
+  -> constrói:
+     * LinearLayout raiz (0x690eb0)
+     * RelativeLayout da barra de título 340x66 px (0x691dd0)
+     * TextView do título (0x698c10) adicionado via relative_layout_add_child (0x691ebc)
+- Callbacks da janela:
+  * on_resume    = 0x005dc4e4 (chama fslv_update_playing_song)
+  * msg_handler  = 0x005dc564 (atualiza faixa em reprodução)
+  * start_scroll = 0x005dc624
+
+========================================================================
+2. ASSETS NATIVOS DE SHUFFLE JÁ PRESENTES NO THEME1 (zero arte nova!)
+========================================================================
+- play_menu/icon_random_n.png                 (24x24)
+- play_menu/icon_random_p.png                 (24x24)
+- play_settings/btn_setlist_random.png        (24x24)
+- playing/btn_playview_meuns_random_n.png     (32x32)
+- playing/btn_playview_meuns_random_p.png     (32x32)
+- topbar/btn_playview_meuns_random_n.png      (35x35)  <-- RECOMENDADO!
+- topbar/btn_playview_meuns_random_p.png      (35x35)  <-- estado pressionado!
+
+========================================================================
+3. COMPARAÇÃO DE PONTOS DE INTEGRAÇÃO PARA "SHUFFLE ALL"
+========================================================================
+[Opção A — NÃO recomendada] Item virtual no índice 0 da scroll list
+- Desloca TODOS os índices em -1: exige alterar get_count, get_item,
+  item_click, remove, quick_search e 58M cache. Alto risco de regressão.
+
+[Opção B — NÃO recomendada] Alterar barra vertical direita (A–Z)
+- Interferiria na busca alfabética nativa (right_action_callback / draw).
+
+[Opção C — RECOMENDADA] Botão Shuffle 35x35 no RelativeLayout do título
+- Hook em show_song_win_list_ex logo após create_title_container_win (0x005dc374):
+  * Obtém o RelativeLayout da barra de título (340 x 66 px);
+  * Adiciona botão/ImageView com topbar/btn_playview_meuns_random_{n,p}.png
+    alinhado à direita e centralizado verticalmente (hitbox ~60x66 px);
+  * Apenas para a lista principal (flag == 0 / todas as músicas), ou também
+    opcionalmente listas filtradas (dataset já carrega o escopo exato!);
+  * Clique executa shuffle_all(dataset):
+      1) count = *(int *)(dataset + 0x20); ids = *(int **)(dataset + 0x00)
+      2) se count <= 0 ou !ids, retorna sem efeito
+      3) first_idx = rand() % count
+      4) set_play_mode(4)   // RANDOM
+      5) play_through_db(ids[first_idx], ds+8, ds+12, ds+16, ds+20, ds+28==2)
+- Vantagens decisivas:
+  * ZERO alteração em db_load_data, remove, quick_search ou cache 58M;
+  * ZERO mudança em índices da lista;
+  * Sempre visível no topo, mesmo na faixa #19.999;
+  * Reaproveita ícones oficiais do firmware e o patch 70 (Fisher-Yates O(N)).
+
+========================================================================
+4. PRÓXIMO PASSO TÉCNICO (RODADA 78)
+========================================================================
+- Mapear exatamente a struct de retorno de create_j3_container_view_ex
+  (offset do title_rl e API de criação de botão/ImageView + click callback +
+  destruição/unload do BMP para zero vazamento de memória!).
+- Verificar espaço em cave RX (restam 436 bytes em 0x00ac8e4c..0x00ac9000;
+  avaliar realocar/compactar ou usar segunda cave RX se necessário).
+- Testar primeiro via mount --bind no M3 Pro real (ZERO flash na NAND!).

@@ -1,0 +1,102 @@
+# RODADA 71 — PROVA DE ROUND-TRIP UBIFS E AUDITORIA DE ASSINATURA OTA
+Data: 2026-12-20
+Fonte original: extraido/system.ubi
+SHA-256 original: 5588c72cf234fbe363ebb7324fc8d48efee0ee548cbdf3f1ba7ea65b96d8371a
+
+========================================================================
+1. FORMATO E GEOMETRIA UBIFS (CONFIRMADOS)
+========================================================================
+- Magic: 31 18 10 06 -> imagem UBIFS RAW (sem container UBI#).
+- Parâmetros exatos lidos do superblock:
+  * min_io_size       = 2048
+  * leb_size          = 126976  (0x1f000)
+  * leb_cnt           = 552     (552 * 126976 = 70.090.752 bytes exatos!)
+  * max_leb_cnt       = 2048
+  * max_bud_bytes     = 8388608
+  * log_lebs          = 5
+  * lpt_lebs          = 2
+  * orph_lebs         = 1
+  * jhead_cnt         = 1
+  * fanout            = 8
+  * lsave_cnt         = 256
+  * fmt_version       = 4
+  * default_compr     = 1 (LZO)
+  * flags             = 0 (sem space_fixup)
+  * rp_size           = 0
+  * time_gran         = 1000000000
+  * ro_compat_version = 0
+- Chunking no M3Pro.zip: 1.015.808 bytes/chunk = exatamente 8 LEBs (69 chunks).
+
+========================================================================
+2. REEXTRAÇÃO LIMPA SOB FAKEROOT (71_rootfs_limpo + 71_rootfs.fakeroot)
+========================================================================
+- ZERO erros / ZERO warnings sob fakeroot.
+- Inventário completo:
+  * Arquivos regulares: 1.620
+  * Diretórios:         190 (incl. raiz; 189 no walk relativo)
+  * Symlinks:           326  (TODOS estavam ausentes em extraido/system/!)
+  * Nós char/blk/fifo:  0
+  * Setuid/setgid:      0
+- Todas as 14/14 bibliotecas NEEDED de usr/project/bin/player resolvem
+  corretamente dentro de 71_rootfs_limpo/ (glibc 2.16: libc-2.16.so, ld-2.16.so).
+- SHA-256 player extraído:
+  56bd1ad621e50b6bc441cc6471706f8dd3c1873573ba61317255d8dd2fa5d621 (IDÊNTICO).
+
+========================================================================
+3. PROVA DE ROUND-TRIP mkfs.ubifs SEM MODIFICAR NENHUM ARQUIVO
+========================================================================
+Comando reproduzível:
+  fakeroot -i 71_rootfs.fakeroot mkfs.ubifs \
+    -r 71_rootfs_limpo -m 2048 -e 126976 -c 2048 \
+    -x lzo -j 8388608 -l 5 -R 0 -o 71_system_roundtrip.ubi
+
+Resultado:
+- Tamanho original:    70.090.752 bytes (552,0 LEBs)
+- Tamanho round-trip:  70.090.752 bytes (552,0 LEBs)
+- Diferença:           +0 bytes!
+- Folga em mtd3 (80M): 13.795.328 bytes
+- Superblock RT:       min_io=2048 leb=126976 leb_cnt=552 max_leb=2048 compr=1 flags=0
+- Manifesto canônico (path, tipo, alvo symlink / SHA-256, modo octal, UID:GID):
+  * 71_rootfs_limpo:   2.135 entradas
+  * reextraído do RT:  2.135 entradas
+  * diff -u:           0 diferenças -> ROUNDTRIP-TREE-IDENTICAL-OK
+
+BLOQUEIO #1 (INTEGRIDADE DO ROOTFS): RESOLVIDO OFF-DEVICE!
+
+========================================================================
+4. AUDITORIA DA ASSINATURA OTA (Android SignApk whole-file)
+========================================================================
+- Cada um dos 75 ZIPs (update000.zip..update074.zip) contém:
+  * META-INF/MANIFEST.MF (Created-By: 1.0 (Android SignApk), SHA1-Digest)
+  * META-INF/CERT.SF     (SHA1-Digest-Manifest + SHA1-Digest por arquivo)
+  * META-INF/CERT.RSA    (PKCS#7 / CMS DER, SHA1withRSA 2048-bit)
+  * META-INF/com/android/otacert (certificado público AOSP testkey)
+- Assinatura verificada via openssl cms -verify:
+  "CMS Verification successful" (CMS_VERIFY: OK).
+- Footer whole-file no comentário do EOCD (update000.zip):
+  comment_len = 1567 (0x061f), tail_6B = 0d 06 ff ff 1f 06
+  -> formato clássico Android Recovery whole-file signature (0xFFFF)!
+- jarsigner -verify sozinho rejeita SHA1 por política do JDK moderno e
+  NÃO gera o footer 0xFFFF no comentário ZIP.
+- Ferramenta necessária para reempacotar com assinatura válida:
+  script Python + openssl cms -sign usando o par público oficial AOSP
+  testkey (testkey.x509.pem + testkey.pk8) cujo fingerprint SHA-256 seja
+  EXATAMENTE:
+    86:A8:4A:FF:2D:A0:E2:4D:B2:B7:C9:60:CF:88:CF:73:1F:71:74:F8:60:80:53:37:07:20:EC:21:B1:88:56:31
+- Segurança adicional: update000.zip..update005.zip (device.xml, update.xml,
+  x-loader, xImage) podem permanecer 100% BIT-FOR-BIT ORIGINAIS!
+
+========================================================================
+5. VEREDITO ATUAL E PRÓXIMO PASSO
+========================================================================
+- Bloqueio #1 (rootfs/UBIFS sem symlinks): RESOLVIDO (+0 B diff, 2135/2135 OK).
+- Bloqueio #2 (assinatura OTA SignApk + footer 0xFFFF): DIAGNOSTICADO;
+  falta implementar o assinador Python/OpenSSL com AOSP testkey oficial
+  (verificando o fingerprint exato antes de assinar) e testar recovery oficial.
+- Status de flash no aparelho: continua NO-GO até:
+  1) build mínimo combinado (58M + 70) validado off-device (QEMU + audit);
+  2) assinador SignApk testado contra openssl cms -verify e validador de
+     footer 0xFFFF (comparando byte a byte a estrutura com update000.zip);
+  3) confirmação do procedimento de recovery oficial no M3 Pro com o
+     M3Pro.zip original (fb030a84...) preservado no cartão;
+  4) autorização explícita do usuário.

@@ -1,0 +1,83 @@
+# RODADA 73 — AUDITORIA CRIPTOGRÁFICA DA ASSINATURA E MAPEAMENTO DE CHUNKS
+Data: 2026-12-20
+
+RESULTADO DECISIVO:
+NÃO foi gerado ZIP experimental assinado com chave falsa.
+M3Pro.zip NÃO usa a chave pública padrão AOSP "testkey" — usa uma chave
+RSA-2048 própria da FiiO / Ingenic.
+
+========================================================================
+1. PROVA CRIPTOGRÁFICA: AOSP testkey vs otacert de M3Pro.zip
+========================================================================
+AOSP testkey.x509.pem oficial (android.googlesource.com):
+  Subject:       C=US, ST=California, L=Mountain View, O=Android,
+                 OU=Android, CN=Android, emailAddress=android@android.com
+  Validade:      Feb 29 01:33:46 2008 GMT .. Jul 17 01:33:46 2035 GMT
+  SHA-256 cert:  A4:0D:A8:0A:59:D1:70:CA:A9:50:CF:15:C1:8C:45:4D:
+                 47:A3:9B:26:98:9D:8B:64:0E:CD:74:5B:A7:1B:F5:DC
+  SHA-256 SPKI:  ef57b690165cb561b5026922c00d2d6574e8b184fa7d161e076f06e06e6d35db
+
+otacert extraído de M3Pro.zip (update000.zip..update074.zip):
+  Subject:       C=US, ST=California, L=Mountain View, O=Android,
+                 OU=Android, CN=Android, emailAddress=android@android.com
+  Serial:        AB347A68BF364A46
+  Validade:      Oct  4 03:20:35 2016 GMT .. Feb 20 03:20:35 2044 GMT
+  SHA-256 cert:  86:A8:4A:FF:2D:A0:E2:4D:B2:B7:C9:60:CF:88:CF:73:
+                 1F:71:74:F8:60:80:53:37:07:20:EC:21:B1:88:56:31
+  SHA-256 SPKI:  1632ccdf2a9e762e8ab3bd4020f5d6970c971ea327ab3e1132ce84a78b095e51
+
+Conclusão:
+- Chaves públicas DIFERENTES. A chave de assinatura de M3Pro.zip é um par
+  privado FiiO/Ingenic gerado em 04/10/2016 com o mesmo DN genérico do AOSP.
+- A mesma barreira de verificação de assinatura é documentada no fórum do
+  Rockbox para os irmãos Ingenic X1000 (FiiO M3K / M5).
+- Ninguém fora da FiiO/Ingenic possui a chave privada correspondente ao
+  certificado 86:A8:4A:FF...56:31.
+
+========================================================================
+2. ESTRUTURA COMPLETA DE M3Pro.zip E CHUNKS UBIFS
+========================================================================
+- M3Pro.zip externo: comment_len = 0 (sem assinatura whole-file externa).
+- update000.zip..update005.zip: device.xml, update.xml, x-loader, xImage.
+- update006.zip..update074.zip: update006/system.ubi_001 ..
+  update074/system.ubi_069 (69 chunks * 1.015.808 B = 70.090.752 B).
+- Concatenação de update006..074 == extraido/system.ubi (EXACT MATCH).
+- Em 72_system_minimal_58m_70.ubi, 69/69 chunks diferem (esperado pela
+  reconstrução LZO/UUID/timestamps do mkfs.ubifs), mantendo tamanho exato
+  de 70.090.752 bytes (552 LEBs).
+
+========================================================================
+3. PROCEDIMENTO OFICIAL DE RECOVERY DO FiiO M3 Pro
+========================================================================
+Fonte: página oficial FiiO FW 1.1.1 (fiio.com/newsinfo/514319.html).
+- Com o aparelho DESLIGADO: copiar M3Pro.zip ORIGINAL (SHA-256 fb030a84...,
+  NÃO descompactar) para a raiz do cartão microSD e inserir no M3 Pro.
+- Segurar simultaneamente: Volume + e Power até aparecer o menu de
+  atualização/recovery, depois soltar.
+- update.xml NÃO sobrescreve mtdblock2 (recovery) nem mtdblock4 (data).
+
+========================================================================
+4. VEREDITO E PRÓXIMOS CAMINHOS REAIS
+========================================================================
+Flash de firmware modificado: NO-GO / BLOQUEADO até sabermos como o
+recovery (mtdblock2) valida CERT.RSA / footer 0xFFFF.
+
+Próximos passos objetivos:
+1) Off-device (risco zero): avançar a auditoria de UI MiniGUI 3.2 para o
+   botão "Shuffle All" na lista principal (create_file_scroll_list_view /
+   slv_enable_right_action_vertical), mantendo 72_player_58m_70_experimental.elf
+   e 72_system_minimal_58m_70.ubi prontos como base mínima.
+2) Desbloqueio de assinatura/recovery (hardware, quando o usuário decidir):
+   - Confirmar primeiro que o recovery oficial (Vol+ + Power) abre com o
+     M3Pro.zip original no cartão microSD.
+   - Avaliar dump SOMENTE LEITURA de mtdblock2 (recovery) via acesso
+     seguro (ex.: Ingenic X1000 USB boot / shell sem executar S90adb)
+     para comprovar estaticamente se o recovery exige a chave
+     86:A8:4A:FF... ou aceita pacotes não assinados / reassinados.
+   - Alternativa já existente no ecossistema FiiO X1000: pesquisar
+     especificamente o método de bootloader/assinatura documentado pela
+     comunidade Rockbox para o FiiO M3K (sem assumir compatibilidade
+     direta com o M3 Pro antes de verificar o código).
+
+Nenhum arquivo foi enviado ou gravado no aparelho.
+Progresso global mantido em 45% (sem tabela de pesos de 19/12).

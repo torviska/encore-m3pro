@@ -1,0 +1,1 @@
+78-SHUFFLE-BTN-QEMU-ALL-OK (12/12 scenarios passed)

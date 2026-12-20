@@ -1,0 +1,36 @@
+# Firmware / proprietary binaries / dumps (NEVER commit)
+*.elf
+*.ubi
+*.zip
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.bin
+*.o
+*.so
+*.img
+*.uimage
+
+# Private keys & certificates
+*.pk8
+*.key
+*.key.pem
+*.p12
+*.jks
+*.keystore
+
+# Extracted trees & backups
+original/
+extraido/
+71_rootfs_limpo/
+71_rootfs.fakeroot
+75_real_dumps/
+backup*/
+
+# OS / editor / Python junk
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+tmp/

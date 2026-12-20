@@ -1,0 +1,11 @@
+=== RODADA 67 — 66_cache_helpers_58m.c vs SQLite REAL (3.45.1) ===
+Banco: /tmp/67_song_test.db (sintetico 20.000 faixas + 1 edge row)
+  [20k ordenados] 20000/20000 registros identicos, 0 fallbacks, ownership OK
+  [20k recarga dupla] 20000/20000 registros identicos, 0 fallbacks, ownership OK
+  [20k embaralhados] 20000/20000 registros identicos, 0 fallbacks, ownership OK
+  [subconjunto 5k] 5000/5000 registros identicos, 0 fallbacks, ownership OK
+  [remove 0 deletadas] cache preservado OK
+  [remove 1 deletada] cache invalidado, fallback correto (0 titulos deslocados) OK
+  [duplicados + NULL/NULL + inexistente] OK
+
+67-58M-REAL-SQLITE-ASAN-ALL-OK (0 leaks, 0 UB)

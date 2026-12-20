@@ -1,0 +1,54 @@
+# RODADA 76 — PRIMEIRO TESTE EM HARDWARE REAL (VOLÁTIL VIA BIND MOUNT)
+Data: 2026-12-20
+Dispositivo: FiiO M3 Pro (Linux buildroot 3.10.14-g37b5666 #3 PREEMPT mips)
+Binário testado: 72_player_58m_70_experimental.elf (58M + 70)
+SHA-256 confirmado em /usr/project/bin/player durante o teste:
+  9bd4030715aa5e2fa7d9c0ee66cb42d2a018d7327bd59900673c3877e2d7bc9f
+NAND mtd3 (original): INTOCADA (56bd1ad621e50b6bc441cc6471706f8dd3c1873573ba61317255d8dd2fa5d621)
+
+========================================================================
+1. EVIDÊNCIA DE EXECUÇÃO REAL NO HARDWARE
+========================================================================
+- Mount ativo:
+  /dev/mmcblk0p1 on /usr/project/bin/player type exfat (rw,relatime,fmask=0022,dmask=0022,iocharset=utf8,namecase=0,errors=remount-ro)
+- Processo original (PID 117) encerrado com kill -9 117.
+- player_daemon (PID 116) reiniciou automaticamente /usr/project/bin/player
+  como NOVO processo PID 339 (cpu 0:01).
+- Ao subir, PID 339 restaurou o gadget USB padrão (Mass Storage), o que
+  encerrou a sessão ADB normalmente (comportamento esperado).
+- Relato do usuário após sair da tela USB e testar o player:
+  "tudo correto com o player. Sem nenhum problema."
+
+========================================================================
+2. O QUE ESTE MARCO COMPROVA
+========================================================================
+- O binário combinado 58M (cache D + fix remove + fix recarga dupla) +
+  70 (Fisher-Yates O(N)) CARREGA, EXECUTA e OPERA com glibc 2.16,
+  MiniGUI 3.2, SQLite real e song.db real (2.744 faixas) no FiiO M3 Pro
+  real sem crash nem regressão aparente.
+- Execução zero-flash via bind mount + respawn do player_daemon funciona
+  perfeitamente como ambiente de teste reversível (reboot volta ao original).
+
+========================================================================
+3. O QUE AINDA NÃO ESTÁ COMPROVADO (HONESTIDADE TÉCNICA)
+========================================================================
+- Teste prolongado (uso diário, sleep/wake, autonomia de bateria).
+- Teste explícito de remoção de faixa no hardware (hook 0x005c02f4).
+- Teste explícito de USB DAC e navegação intensa com biblioteca de 20.000
+  faixas reais no aparelho.
+- Teste de instalação permanente via recovery oficial (M3Pro.zip assinado
+  com chave Ingenic X1000).
+
+========================================================================
+4. PRÓXIMO PASSO RECOMENDADO
+========================================================================
+1) Concluir checklist rápido de estresse no bind mount atual (ou via nova
+   sessão ADB para medir free -m, dmesg, abrir/fechar lista várias vezes,
+   rolagem rápida, Shuffle, USB DAC, sleep/wake e remoção de 1 faixa teste).
+2) Manter sempre em mente: ao reiniciar o M3 Pro, o player original volta.
+3) Após aprovar o teste de estresse do núcleo 58M+70, avançar para:
+   - Auditoria MiniGUI do gatilho "Shuffle All" na lista principal; e/ou
+   - Empacotamento mínimo assinado com a chave pública Ingenic X1000
+     (verificada 64/64 contra res/key/key.pub de backup_mtd2_recovery.bin).
+
+Progresso global mantido em 45% (sem tabela de pesos de 19/12).

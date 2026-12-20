@@ -1,0 +1,88 @@
+# RODADA 78 — BOTAO NATIVO "SHUFFLE ALL" NA BARRA DE TITULO
+Data: 2026-12-20
+Base: 72_player_58m_70_experimental.elf (SHA-256: 9bd4030715aa5e2fa7d9c0ee66cb42d2a018d7327bd59900673c3877e2d7bc9f)
+Saida: 78_player_58m_70_shuffle_btn.elf (SHA-256: eb7f80cadecfde0d6b816dbfee1c368b34b202e11ea2dc2734c04eb2428dc102)
+
+========================================================================
+1. DESCOBERTAS DE ENGENHARIA REVERSA (57_player_original_para_patch.elf)
+========================================================================
+- create_title_container_win_ex (0x0068c360) ja suporta um 4o parametro
+  opcional `right_view` (a3), inserido com id=3 alinhado a direita e
+  centralizado verticalmente no RelativeLayout (340x66 px) da barra de titulo.
+  Usado nativamente por show_pictures_list_win, show_pictures_win e
+  show_ebook_main_win.
+- image_view_on_draw (0x00690138) usa FillBoxWithBitmap (estica a imagem
+  ao retangulo da view). Por isso criamos com create_image_view(path_n, 0)
+  (fix_w=0, fix_h=0), mantendo o aspecto nitido nativo 35x35 px.
+- image_view_on_destroy (0x00690194) chama unload_bmp automaticamente nos
+  dois bitmaps (normal e pressed) -> zero vazamento de memoria.
+- BUG EVITADO #1 (aliasing/UAF): get_toolbar_random_mode_n (0x0050c294) e
+  get_toolbar_random_mode_p (0x0050c2fc) gravam no MESMO ponteiro
+  *(toolbar + 0xd8). Solucao: criar ImageView com _n primeiro e aplicar _p
+  em seguida via image_view_set_press_path (0x0068fb24).
+- BUG EVITADO #2 (RNG/modulo): uso de sqlite3_randomness(4, &r) + divu
+  unsigned por hardware (sem srand, sem libgcc, sem indice negativo).
+- Cadeia segura no clique:
+    btn->parent (0xb8) -> title_rl->parent (0xb8) -> container_get_content
+    -> fslv_get_data_set -> wrapper->ds (0x44) -> count (0x20), ids (0x00).
+  Independe do window ID para ler o dataset; protege contra duplo-toque
+  via window_block_msg(find_win_by_id(4), 1), identico a db_song_item_click.
+- Escopo preservado: funciona em Todas as Musicas (flag=0), Categorias
+  (flag=1: Album/Genero/Pasta/Playlist) e Artistas (flag=2).
+
+========================================================================
+2. IMPLEMENTACAO E AUDITORIA DE PATCH
+========================================================================
+- Fonte: 78_shuffle_btn.S + 78_shuffle_btn.ld (MIPS32r2 / O32, freestanding)
+  * Zero relocacoes, zero GOT, zero .data, zero .bss.
+  * fioui_create_song_list_win @ 0x00ac8e50
+  * fioui_shuffle_all_onclick  @ 0x00ac8f14
+  * Tamanho exato: 432 / 432 bytes (0x00ac8e50..0x00ac9000)
+  * Guarda de 4 bytes zerados em 0x00ac8e4c..0x00ac8e50 apos 58M.
+- Hook unico em show_song_win_list_ex (0x005dc36c):
+    0x0c1a30fe (jal create_title_container_win)
+    -> 0x0c2b2394 (jal fioui_create_song_list_win)
+- Auditoria estrita:
+  * Bytes alterados vs 72_     : 313 bytes (0 nao autorizados)
+  * Sobreposicao com 58M + 70  : 0 bytes
+  * Bytes totais vs 57_        : 2146 bytes (1833 + 313)
+  * PT_LOAD e DYNAMIC          : IDENTICOS a 72_
+  * 58M cave & 70 shuffle      : BIT-IDENTICOS a 72_
+  * Status                     : 78-PATCH-AUDIT-OK
+
+========================================================================
+3. VALIDACAO OFF-DEVICE (QEMU-MIPSEL)
+========================================================================
+- Rodada 78 (bytes reais extraidos de 78_player_58m_70_shuffle_btn.elf):
+    78-SHUFFLE-BTN-QEMU-ALL-OK (12/12 scenarios passed)
+  Inclui: nao-aliasing do buffer compartilhado *(toolbar+0xd8), ordem
+  create_image_view -> image_view_set_press_path, margin_right=14,
+  fallback init_theme_toolbar, null guards (g_theme, toolbar, _n, _p, iv,
+  parents, lv, wrapper, ds, count<=0, ids=NULL), count=1, count=20000 com
+  r=0xffffffff (divisao unsigned), escopos All Songs / Category / Artist,
+  ordem block_msg -> set_play_mode(4) -> play_through_db.
+- Regressao 58M (bytes reais extraidos de 78_player_58m_70_shuffle_btn.elf):
+    58M-FULL-QEMU-ALL-OK (21/21 scenarios passed, 0 leaks)
+- Regressao 70: bloco 0x00463e4c..0x00463fec bit-identico a 72_.
+
+========================================================================
+4. LIMITES DESTA VALIDACAO
+========================================================================
+- Ainda NAO testado no hardware real (M3 Pro) — proxima etapa obrigatoria
+  via mount --bind (ZERO flash na NAND) antes de qualquer empacotamento OTA.
+- Verificar visualmente no aparelho real:
+  * alinhamento/contraste do icone 35x35 (margin_right=14 px) e hitbox;
+  * se o titulo muito longo encosta/sobrepoe no icone (se necessario,
+    reduzir fix_width do TextView ou ajustar margem);
+  * se a lista principal (All Songs) e sub-listas (Album/Artista/Pasta)
+    respondem com 1 toque, atualizam icone de modo aleatorio e respeitam
+    o escopo;
+  * exclusao de 1 faixa descartavel para validar o hook remove do 58M ao vivo;
+  * USB DAC, sleep/wake, free -m e dmesg.
+
+========================================================================
+5. PROXIMO PASSO
+========================================================================
+- Com autorizacao do usuario, subir 78_player_58m_70_shuffle_btn.elf para a
+  pasta de troca no Google Drive (1p7CeZfskXEEbia3TSKOPp1XCTJsQFIlj) para
+  teste zero-flash via mount --bind no M3 Pro.

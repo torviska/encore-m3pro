@@ -1,0 +1,13 @@
+=== RODADA 70 — QEMU MIPS32r2: O(N^2) ORIGINAL vs O(N) FISHER-YATES ===
+Edge cases (n=0, n=-5, OOM, n=1): OK
+
+[N = 4000 no qemu-mipsel]
+  Original O(N^2):     0.0357 s | mallocs=2 frees=1 (pico=2x16000B)
+  Fisher-Yates O(N):   0.0003 s | mallocs=1 frees=0 (pico=1x16000B)
+  Speedup medido:      140.2x mais rapido
+
+[N = 20000 no qemu-mipsel]
+  Fisher-Yates O(N):   0.0009 s | mallocs=1 frees=0 (rand=19999, pico=80.000B)
+  Projecao O(N^2) 20k: ~0.9 s (25x mais lento que N=4000!)
+
+70-SHUFFLE-ON-QEMU-ALL-OK (0 leaks)

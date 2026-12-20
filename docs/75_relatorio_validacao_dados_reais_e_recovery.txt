@@ -1,0 +1,74 @@
+# RODADA 75 — VALIDAÇÃO COM DADOS REAIS DO FiiO M3 Pro (song.db + mtd2)
+Data: 2026-12-20
+Aparelho real: Linux buildroot 3.10.14-g37b5666 #3 PREEMPT Mon Apr 26 2021 mips
+RAM real (free -m): 56 MB total (24 MB usados / 32 MB livres c/ buffers+cache)
+Rootfs (/): 67.1M total, 61.9M usados, 5.1M livres (92%)
+/tmp (tmpfs): 10.0M livres | /data (ubi1_0): 11.5M livres | /mnt/sd_0: 169.1G livres
+
+========================================================================
+1. HASHES REAIS CONFIRMADOS (BIT-A-BIT)
+========================================================================
+- player_real.elf:          56bd1ad621e50b6bc441cc6471706f8dd3c1873573ba61317255d8dd2fa5d621
+  -> IDÊNTICO ao 57_player_original_para_patch.elf!
+- song_real.db (4.861.952B): 5e0ddd130dd4b6daeacf1612643fbfd0a45ff78686f61a18301fe3b3fdad2e94
+- backup_mtd2_recovery.bin:  e88d9f928f7c0d6850f39fd91a76ea636504b65c114c05edd591b85482c5ddcf
+
+========================================================================
+2. AUDITORIA DE song_real.db REAL
+========================================================================
+- PRAGMA integrity_check: ok (page_size=4096, page_count=1187)
+- Zero índices customizados na tabela SONG (idêntico ao DDL oficial).
+- Total de faixas: 2.744 (IDs 3.694.147 .. 3.696.892, 2 lacunas!)
+- TITLE IS NULL: 1 | TITLE == '': 0 | BOTH NULL/EMPTY: 0
+- Títulos não-ASCII: 145 | CJK/emoji/símbolos (>U+2000): 61
+- Tamanho máx. UTF-8: 84 B | Total UTF-8 + NUL: 43.974 B (média 16,0 B)
+- Artistas distintos: 139 | Álbuns: 193 | Gêneros: 50
+- RAM do cache 58M (pool + offsets):
+  * Biblioteca atual (2.744 faixas): 54.950 B (53,7 KB, 2 alocações)
+  * Projeção 20.000 faixas (média 16 B): 400.510 B (391,1 KB = 0,7% de 56 MB!)
+
+========================================================================
+3. EXECUÇÃO DO CÓDIGO REAL 58M CONTRA song_real.db (ASan + UBSan)
+========================================================================
+Resultado salvo em: 75_resultado_58m_real_songdb.txt
+- 2.744 / 2.744 faixas IDÊNTICAS byte a byte (ORDER BY TITLE_CODE, ID)
+- 0 fallbacks em hits, 0 vazamentos, 0 UB
+- Recarga dupla + invalidação em remove verificados sobre o DB real
+- Preload host (warm cache): baseline=0,0649 s vs 58M=0,0024 s (26,5x)
+-> 75-58M-REAL-SONGDB-ALL-OK
+
+========================================================================
+4. AUDITORIA DO recovery REAL (backup_mtd2_recovery.bin)
+========================================================================
+- uImage 'Linux-3.10.14-ga4d20ce' (4.780.032 B) + initramfs XZ @ 0x666560
+  (6.071.296 B, 102 entradas cpio).
+- Binário principal: sbin/recovery (615.956 B, sha256=6f5a14c0...830d).
+- Strings confirmam verificação whole-file 0xFFFF:
+  * "Failed to load public keys from: %s"
+  * "Verifying %s" / "Failed to verify file: %s"
+  * "comment is %d bytes; signature %d bytes from end"
+- Chave pública embutida: res/key/key.pub (1.401 B, formato v2 mincrypt)
+  * TODOS os 64/64 words do módulo RSA-2048 conferem EXATAMENTE com o
+    otacert de M3Pro.zip E com o testkey público do SDK Ingenic X1000!
+  * n0inv: 0xfb59a363 == 0xfb59a363 (EXACT MATCH).
+
+========================================================================
+5. PLANO DE TESTE NO HARDWARE COM RISCO ZERO (SEM FLASH!)
+========================================================================
+NÃO há necessidade de flashar system.ubi para o primeiro teste real!
+1) Via ADB, testar primeiro 72_player_58m_70_experimental.elf em execução
+   volátil usando bind mount (NÃO altera a NAND mtd3!):
+   - Verificar opções de montagem de /mnt/sd_0 e RAM livre;
+   - Subir 72_player_58m_70_experimental.elf para /mnt/sd_0/ (ou /tmp/);
+   - Executar killall/bind-mount temporário sobre /usr/project/bin/player
+     e validar abertura da lista, scroll, remoção, shuffle, reprodução e
+     USB DAC com o aparelho real.
+   - Se algo falhar ou travar: basta reiniciar o M3 Pro (Power 8s) e o
+     player original intacto da NAND volta automaticamente!
+2) Somente APÓS aprovado em uso real no aparelho: empacotar e assinar o
+   ZIP oficial mínimo (72_system_minimal_58m_70.ubi + 72_signapk_wholefile.py
+   + testkey público Ingenic X1000, mantendo update000..005.zip originais).
+
+REGRA INVIOLÁVEL: Nunca copiar um segundo player para / (só 5,1 MB livres).
+Nunca executar S90adb.
+Progresso global mantido em 45% (sem tabela de pesos de 19/12).

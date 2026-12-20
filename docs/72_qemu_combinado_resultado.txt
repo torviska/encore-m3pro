@@ -1,0 +1,40 @@
+=== [A] 58M 21-SCENARIO SUITE ON 72_player_58m_70_experimental.elf ===
+=== RODADA 66 — SUITE QEMU ESTENDIDA DO CANDIDATO 58M ===
+Case  0 (full lifecycle + filtered/unordered/Unicode/ownership): 58M-OK
+Case  1 (pool realloc grow + shrink-to-fit): 58M-OK
+Case  2 (shrink-to-fit realloc fail keeps valid pool): 58M-OK
+Case  3 (growth realloc fail cleans up cleanly): 58M-OK
+Case  4 (REAL remove hook invalidates cache, no stale title/leak): 58M-OK
+Case  5 (REAL remove hook keeps cache when 0 deleted): 58M-OK
+Case  6 (double-load without unload frees old cache): 58M-OK
+Case  7 (malloc fails on offsets): 58M-OK
+Case  8 (malloc fails on map): 58M-OK
+Case  9 (malloc fails on initial+retry pool): 58M-OK
+Case 10 (get_db fails): 58M-OK
+Case 11 (db manager == NULL): 58M-OK
+Case 12 (db handle == NULL): 58M-OK
+Case 13 (prepare_v2 fails with stmt): 58M-OK
+Case 14 (prepare_v2 ok with NULL stmt): 58M-OK
+Case 15 (sqlite3_step error mid-scan): 58M-OK
+Case 16 (count == 0 (empty dataset)): 58M-OK
+Case 17 (widget copy OOM returns NULL, no fallback): 58M-OK
+Case 18 (zero matching rows frees pool & offsets): 58M-OK
+Case 19 (misaligned/OOB row falls back cleanly): 58M-OK
+Case 20 (duplicate IDs in dataset all populated): 58M-OK
+
+58M-FULL-QEMU-ALL-OK (21/21 scenarios passed, 0 leaks)
+
+=== [B] 70 FISHER-YATES O(N) SUITE ON 72_player_58m_70_experimental.elf ===
+=== RODADA 70 — QEMU MIPS32r2: O(N^2) ORIGINAL vs O(N) FISHER-YATES ===
+Edge cases (n=0, n=-5, OOM, n=1): OK
+
+[N = 4000 no qemu-mipsel]
+  Original O(N^2):     0.0367 s | mallocs=2 frees=1 (pico=2x16000B)
+  Fisher-Yates O(N):   0.0003 s | mallocs=1 frees=0 (pico=1x16000B)
+  Speedup medido:      146.8x mais rapido
+
+[N = 20000 no qemu-mipsel]
+  Fisher-Yates O(N):   0.0009 s | mallocs=1 frees=0 (rand=19999, pico=80.000B)
+  Projecao O(N^2) 20k: ~0.9 s (25x mais lento que N=4000!)
+
+70-SHUFFLE-ON-QEMU-ALL-OK (0 leaks)

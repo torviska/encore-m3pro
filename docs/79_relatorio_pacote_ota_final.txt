@@ -1,0 +1,38 @@
+# RODADA 79 — PACOTE OTA FINAL ASSINADO (58M + 70 + 78)
+Data: 2026-12-20
+
+Arquivos:
+  M3Pro.zip original (INTACTO)      : fb030a84b59bc02b03a447154fa24ace976649b33533fa63336ccd71131ea932 (59480433 bytes)
+  78_player_58m_70_shuffle_btn.elf  : eb7f80cadecfde0d6b816dbfee1c368b34b202e11ea2dc2734c04eb2428dc102 (8140506 bytes)
+  79_system_minimal_58m_70_78.ubi   : 605e6301e6f5d3c4ef4fa05ff94e85e037e91d60892897b396aa72afa832ab7e (70090752 bytes, 552.0 LEBs, diff +0 B)
+  79_M3Pro_mod_58m_70_78.zip        : 839bc9c0769aff4355d821d0733d930c6f0504bea34d97efaf32d39f2d312480 (59471414 bytes)
+
+Provas criptograficas e estruturais:
+  1) Diff de manifesto canonico (71_rootfs_limpo vs 79_):
+       EXATAMENTE 1 / 2135 entrada alterada:
+         -F usr/project/bin/player 0775 1010:1010 8140506 56bd1ad6...d621
+         +F usr/project/bin/player 0775 1010:1010 8140506 eb7f80ca...c102
+  2) Superblock UBIFS identico ao original (min_io=2048, leb=126976, 552 LEBs, LZO).
+  3) update000.zip..update005.zip (device.xml, update.xml, x-loader, xImage):
+       100% BIT-FOR-BIT IDENTICOS ao M3Pro.zip original (mtd0/mtd1/mtd2/mtd4 intactos).
+  4) Chave publica Ingenic X1000 SDK (testkey.x509.pem + testkey.pk8 temporario):
+       Cert SHA-256 FP : 86:A8:4A:FF:2D:A0:E2:4D:B2:B7:C9:60:CF:88:CF:73:1F:71:74:F8:60:80:53:37:07:20:EC:21:B1:88:56:31
+       SPKI SHA-256    : 1632ccdf2a9e762e8ab3bd4020f5d6970c971ea327ab3e1132ce84a78b095e51
+       Modulus RSA-2048: 64/64 words IDENTICOS a res/key/key.pub real do backup mtd2 (n0inv=0xfb59a363, e=[65537])
+  5) Verificacao das 75/75 assinaturas em 79_M3Pro_mod_58m_70_78.zip:
+       - CRC externo e interno (testzip) : 75/75 OK
+       - Footer whole-file 0xFFFF        : 75/75 OK
+       - openssl cms -verify (CERT.RSA)  : 75/75 OK
+       - openssl cms -verify (whole-file): 75/75 OK
+       - PKCS#1 v1.5 SHA-1 vs mtd2 key   : 75/75 OK
+  6) Concatenacao system.ubi_001..069 extraida de 79_M3Pro_mod_58m_70_78.zip:
+       SHA-256 == 605e6301e6f5d3c4ef4fa05ff94e85e037e91d60892897b396aa72afa832ab7e (EXACT MATCH)
+  7) Higiene: diretorio temporario /tmp com testkey.pk8 apagado;
+       0 chaves privadas armazenadas em /home/antigravity/FiiO-M3Pro.
+
+Procedimento de rollback oficial (manter antes de qualquer flash):
+  1) Copiar o M3Pro.zip ORIGINAL (SHA-256: fb030a84b59bc02b03a447154fa24ace976649b33533fa63336ccd71131ea932)
+     para a raiz do microSD.
+  2) Desligar o M3 Pro e ligar segurando Vol+ + Power para entrar no recovery oficial.
+
+STATUS: 79-OTA-PACKAGE-SIGNED-AND-VERIFIED-OK

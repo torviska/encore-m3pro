@@ -1,0 +1,28 @@
+# RODADA 78 — VALIDACAO EM HARDWARE REAL (ZERO FLASH)
+Data: 2026-12-20
+ELF: 78_player_58m_70_shuffle_btn.elf
+SHA-256: eb7f80cadecfde0d6b816dbfee1c368b34b202e11ea2dc2734c04eb2428dc102
+
+Status reportado pelo usuario no FiiO M3 Pro real (via mount --bind, NAND intacta):
+  "Funcionou, sem problemas. Icone no topo da lista e funcional."
+
+Observacao sobre anexo:
+  O arquivo IMG_0031.jpeg anexado na confirmacao e identico ao frame anterior
+  (relogio 02:54, sem icone); nao bloqueia a validacao, apenas pendente foto
+  nova caso queira auditar alinhamento/margem visualmente.
+
+Itens ja validados no hardware real (zero flash):
+  [OK] 58M: listagem mais leve/fluida (Rodadas 76 e 78)
+  [OK] 70:  shuffle rapido (Rodadas 76 e 78)
+  [OK] 76:  sleep/wake rapido
+  [OK] 78:  icone Shuffle All visivel no topo da lista e funcional
+
+Ainda pendentes antes de gravar permanentemente na NAND (flash OTA):
+  [ ] Confirmar no aparelho: exclusao de 1 faixa descartavel (hook remove do 58M ao vivo)
+  [ ] Confirmar no aparelho: Shuffle All em sub-lista (Album / Artista / Genero / Playlist)
+  [ ] Confirmar visualmente: titulos longos nao encostam no icone (foto atualizada, opcional)
+  [ ] Confirmar saida de `sha256sum /usr/project/bin/player`, `free -m` e `dmesg | tail -n 15`
+  [ ] Teste opcional com biblioteca 20k no aparelho
+  [ ] Rodada 79: gerar UBIFS final minimo (diff 1/2135), chunkar update006..074.zip e
+      assinar com testkey publica Ingenic X1000 (verificando 75/75 assinaturas contra key.pub do mtd2)
+  [ ] Flash permanente somente apos aprovacao explicita + M3Pro.zip original no microSD (rollback)

@@ -1,0 +1,106 @@
+# RODADA 69 — AUDITORIA ANTI-BRICK: PARTICIONAMENTO, ASSINATURA, BOOT E ABI
+Data: 2026-12-20
+Pacote auditado: M3Pro.zip (raiz)
+SHA-256 M3Pro.zip: fb030a84b59bc02b03a447154fa24ace976649b33533fa63336ccd71131ea932
+system.ubi SHA-256: 5588c72cf234fbe363ebb7324fc8d48efee0ee548cbdf3f1ba7ea65b96d8371a
+
+VEREDITO ATUAL PARA FLASH NO APARELHO: NO-GO (BLOQUEADO POR 2 PRÉ-REQUISITOS)
+Nenhum binário modificado deve ser flashado ainda.
+
+========================================================================
+1. MAPA DE PARTIÇÕES NAND (update000/device.xml — 128 MB total)
+========================================================================
+- mtdblock0 (uboot):    0x00000000 .. 0x00100000  (1,00 MB)
+- mtdblock1 (kernel):   0x00100000 .. 0x00520000  (4,125 MB)
+- mtdblock2 (recovery): 0x00520000 .. 0x00b20000  (6,00 MB)
+- mtdblock3 (rootfs):   0x00b20000 .. 0x05b20000  (80,00 MB)
+- mtdblock4 (data):     0x05b20000 .. 0x08000000  (36,875 MB)
+
+O que M3Pro.zip (update.xml) REALMENTE sobrescreve:
+  1) x-loader-pad-with-sleep-lib.bin @ 0x0        (26.624 B)
+  2) xImage                          @ 0x100000   (3.153.984 B, 4 chunks)
+  3) system.ubi                      @ 0xb20000   (70.090.752 B = 66,84 MB, 69 chunks)
+
+Fato favorável de segurança:
+- O pacote NÃO sobrescreve mtdblock2 (recovery) nem mtdblock4 (data / song.db).
+- Sobra ~13,16 MB de folga em mtdblock3 (rootfs) para system.ubi.
+
+========================================================================
+2. ASSINATURA OTA DOS PACOTES (BLOQUEIO #1)
+========================================================================
+- 75/75 ZIPs internos (update000.zip .. update074.zip) são assinados via
+  Android SignApk (META-INF/MANIFEST.MF, CERT.SF, CERT.RSA, otacert).
+- Certificado encontrado (otacert):
+  * Subject/Issuer: C=US, ST=California, L=Mountain View, O=Android,
+                    OU=Android, CN=Android, emailAddress=android@android.com
+  * Validade: 2016-10-04 .. 2044-02-20
+  * SHA-256 fingerprint:
+    86:A8:4A:FF:2D:A0:E2:4D:B2:B7:C9:60:CF:88:CF:73:1F:71:74:F8:60:80:53:37:07:20:EC:21:B1:88:56:31
+  * Trata-se da chave pública padrão AOSP "testkey" (NÃO é chave secreta
+    exclusiva da FiiO).
+- Bloqueio: como recovery (mtdblock2) NÃO vem no M3Pro.zip, não é possível
+  confirmar estaticamente se o recovery valida ou ignora CERT.RSA.
+- FW-tool/FW_tool.py (linha 699) emite expressamente:
+  "[ATTENTION]: The created firmware file is not signed and may cause the player failure!"
+  e marca Fiio M3 Pro como "(not tested)".
+- Ação necessária antes de qualquer repack: gerar ZIP assinado com AOSP
+  testkey OU confirmar como o recovery trata assinatura.
+
+========================================================================
+3. INTEGRIDADE DO ROOTFS EXTRAÍDO (BLOQUEIO #2 — BRICK GARANTIDO SE USAR FW-tool!)
+========================================================================
+- extraido/system/lib/ contém apenas arquivos versionados (libc-2.16.so,
+  ld-2.16.so, libpthread-2.16.so, ...).
+- TODOS os symlinks de runtime (ld.so.1, libc.so.6, libpthread.so.0,
+  libm.so.6, libdl.so.2, librt.so.1, libminigui_ths-3.2.so.0 etc.) estão
+  AUSENTES em extraido/system/!
+- extraido/system/dev/ está VAZIO (sem nós de dispositivo).
+- Reempacotar extraido/system/ com mkfs.ubifs / FW-tool causaria BRICK
+  IMEDIATO no boot!
+- Regra inviolável: extraido/system/ serve EXCLUSIVAMENTE para leitura/RE.
+  Qualquer futuro rebuild de system.ubi deverá extrair novamente a partir
+  de extraido/system.ubi (5588c72c...) sob Linux com fakeroot/root
+  preservando 100% de symlinks, permissões, UID/GID, xattrs e dev nodes,
+  com auditoria diferencial completa antes de cogitar qualquer teste.
+
+========================================================================
+4. COMPATIBILIDADE DE ABI E BOOT
+========================================================================
+- Boot: /etc/init.d/rcS monta /proc, /dev, /sys, /dev/shm (5M) e /data
+  (ubi1_0). S90misc inicia /sbin/adbserver.sh -> /sbin/adbd (com função USB
+  ADB comentada). NÃO executar S90adb (formata mtd4!).
+- Player: iniciado via /usr/project/bin/play.sh -> player_daemon.
+- libc real do aparelho: glibc 2.16 (libc-2.16.so / ld-2.16.so).
+- Compatibilidade dos candidatos 58M (Rodada 66) e 70 (Shuffle O(N)):
+  * ELF Header e DYNAMIC section: IDÊNTICOS ao original (57_).
+  * ZERO dependências novas de glibc (chamam apenas símbolos já presentes
+    no player original).
+  * Alinhamento PT_LOAD: 0x10000 preservado (58M) / 0 mudanças (70).
+
+========================================================================
+5. ESTADO DOS CANDIDATOS EXPERIMENTAIS (OFF-DEVICE)
+========================================================================
+- 58M (cache D + fix remove + fix recarga dupla):
+  * Patch auditado: 58M-PATCH-AUDIT-OK (SHA-256 71952d77...cb77)
+  * QEMU MIPS32r2: 21/21 cenários OK, 0 leaks
+  * SQLite 3.45.1 real em disco (20k, ASan/UBSan): 67-58M-REAL-SQLITE-ASAN-ALL-OK
+- 70 (Fisher-Yates O(N) in-place em generate_random_idx):
+  * Patch auditado: 240/416 B, 0 mudança de PT_LOAD/cave (SHA-256 269d611b...09aa)
+  * QEMU MIPS32r2: 140,2x mais rápido em N=4000, pico 1x80 KB em N=20k (0 leaks)
+
+========================================================================
+6. ROTEIRO OBJETIVO PARA CHEGAR A UM FW MÍNIMO SEGURO (NO-BRICK)
+========================================================================
+1. Reextrair extraido/system.ubi preservando 100% de symlinks/permissões/dev
+   nodes (em diretório limpo separado) e validar round-trip mkfs.ubifs
+   (extrair -> reempacotar SEM modificar nenhum arquivo -> comparar árvore
+   inteira, symlinks, modos, UID/GID e tamanho <= 80 MB).
+2. Testar validação de assinatura: confirmar que conseguimos assinar os 75
+   ZIPs com a chave pública AOSP testkey e verificar a assinatura via openssl
+   contra o otacert original (fingerprint 86:A8:4A:FF...).
+3. Verificar que o recovery oficial (combinação de botões do M3 Pro) restaura
+   o M3Pro.zip original (fb030a84...) ANTES de qualquer teste experimental.
+4. Só então gerar um primeiro build mínimo (SOMENTE player 58M + 70
+   combinados, ZERO mudanças estéticas, mantendo x-loader e xImage originais
+   ou nem os tocando no update.xml!) — e ainda assim só testar com
+   autorização explícita do usuário.
