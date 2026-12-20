@@ -1,63 +1,63 @@
 # FiiO M3 Pro Custom Firmware — v1.1.2 Alpha 1
-Data: 2026-12-20
-Base oficial: FiiO M3 Pro FW 1.1.1 (player SHA-256: 56bd1ad621e50b6bc441cc6471706f8dd3c1873573ba61317255d8dd2fa5d621)
-Status: INSTALADO PERMANENTEMENTE NA NAND (mtd3) VIA RECOVERY OFICIAL — FUNCIONANDO
+Date: 2026-12-20
+Official base: FiiO M3 Pro FW 1.1.1 (player SHA-256: 56bd1ad621e50b6bc441cc6471706f8dd3c1873573ba61317255d8dd2fa5d621)
+Status: PERMANENTLY INSTALLED ON NAND (mtd3) VIA OFFICIAL RECOVERY — WORKING
 
 ========================================================================
-1. ARTEFATOS DA RELEASE (1.1.2-alpha.1)
+1. RELEASE ARTIFACTS (1.1.2-alpha.1)
 ========================================================================
-- Binario player (ELF32 MIPS32r2/O32):
+- player binary (ELF32 MIPS32r2/O32):
     78_player_58m_70_shuffle_btn.elf
     SHA-256: eb7f80cadecfde0d6b816dbfee1c368b34b202e11ea2dc2734c04eb2428dc102
-    Tamanho: 8.140.506 bytes (2.146 bytes alterados vs FW 1.1.1 oficial)
-- Imagem UBIFS minima (diff 1/2.135 entradas no rootfs):
+    Size: 8,140,506 bytes (2,146 bytes changed vs official FW 1.1.1)
+- Minimal UBIFS image (1/2,135 rootfs entry diff):
     79_system_minimal_58m_70_78.ubi
     SHA-256: 605e6301e6f5d3c4ef4fa05ff94e85e037e91d60892897b396aa72afa832ab7e
-    Tamanho: 70.090.752 bytes (552,0 LEBs, diff +0 B)
-- Pacote OTA assinado (75/75 assinaturas verificadas contra mtd2 key.pub):
+    Size: 70,090,752 bytes (552.0 LEBs, diff +0 B)
+- Signed OTA package (75/75 signatures verified vs mtd2 key.pub):
     79_M3Pro_mod_58m_70_78.zip
     SHA-256: 839bc9c0769aff4355d821d0733d930c6f0504bea34d97efaf32d39f2d312480
-    Tamanho: 59.471.414 bytes
-- Rollback oficial (preservar intacto no Mac):
-    M3Pro.zip original FW 1.1.1
+    Size: 59,471,414 bytes
+- Official rollback (keep intact locally):
+    Original FW 1.1.1 M3Pro.zip
     SHA-256: fb030a84b59bc02b03a447154fa24ace976649b33533fa63336ccd71131ea932
 
 ========================================================================
-2. MUDANCAS INCLUIDAS EM 1.1.2 ALPHA 1
+2. CHANGES INCLUDED IN 1.1.2 ALPHA 1
 ========================================================================
-- [58M] Cache de titulos em varredura unica SQLite (Strategy D):
-    SELECT ID, TITLE, NAME FROM SONG + heapsort + busca binaria + pool
-    contiguo com realloc shrink-to-fit + invalidacao no hook remove
-    (0x005c02f4). (~26.5x mais rapido no host sobre song_real.db, 53.7 KB
-    para 2.744 faixas / ~391 KB projetados para 20.000 faixas.)
-- [70] Shuffle Fisher-Yates in-place O(N) em generate_random_idx
-    (0x00463e4c..0x00463fec): ~147x mais rapido no QEMU (N=4.000) e
-    metade das alocacoes vs O(N^2) original.
-- [78] Botao nativo "Shuffle All" na barra de titulo (RelativeLayout
-    340x66 px, icone oficial 35x35 btn_playview_meuns_random_{n,p}.png,
-    margem direita 14 px, zero aliasing, unload_bmp automatico,
-    sqlite3_randomness + divu unsigned, window_block_msg anti duplo-toque).
-- Particoes mtd0 (uboot), mtd1 (kernel), mtd2 (recovery) e mtd4 (data):
-    NAO alteradas.
+- [58M] Single-scan SQLite title cache (Strategy D):
+    SELECT ID, TITLE, NAME FROM SONG + heapsort + binary search +
+    contiguous pool with realloc shrink-to-fit + invalidation on remove
+    hook (0x005c02f4). (~26.5x faster on host against song_real.db,
+    53.7 KB for 2,744 tracks / ~391 KB projected for 20,000 tracks.)
+- [70] In-place O(N) Fisher-Yates shuffle in generate_random_idx
+    (0x00463e4c..0x00463fec): ~147x faster in QEMU (N=4,000) and half
+    the allocations vs the original O(N^2) implementation.
+- [78] Native "Shuffle All" button in the titlebar (RelativeLayout
+    340x66 px, official 35x35 btn_playview_meuns_random_{n,p}.png icon,
+    14 px right margin, zero aliasing, automatic unload_bmp,
+    sqlite3_randomness + unsigned divu, window_block_msg anti double-tap).
+- Partitions mtd0 (uboot), mtd1 (kernel), mtd2 (recovery), and mtd4
+    (data): UNTOUCHED.
 
 ========================================================================
-3. VALIDADO EM HARDWARE REAL (POS-FLASH)
+3. VERIFIED ON REAL HARDWARE (POST-FLASH)
 ========================================================================
-  [OK] Recovery oficial aceitou e aplicou 79_M3Pro_mod_58m_70_78.zip
-  [OK] Boot normal direto da NAND sem erros
-  [OK] Botao Shuffle All visivel, alinhado e buscando faixas aleatoriamente
-  [OK] USB DAC funcionando normalmente
+  [OK] Official recovery accepted and flashed 79_M3Pro_mod_58m_70_78.zip
+  [OK] Normal boot straight from NAND with no errors
+  [OK] Shuffle All button visible, aligned, and shuffling tracks randomly
+  [OK] USB DAC working normally
 
 ========================================================================
-4. CHECKLIST PARA PROMOVER ALPHA 1 -> BETA / 1.1.2 ESTAVEL
+4. CHECKLIST TO PROMOTE ALPHA 1 -> BETA / 1.1.2 STABLE
 ========================================================================
-  [ ] Confirmar via ADB: `mount | grep player` vazio e hash eb7f80ca...c102
-      em /usr/project/bin/player (plus `free -m` e `df -h /`)
-  [ ] Excluir 1 faixa descartavel e confirmar que a lista nao desloca titulos
-      (validacao ao vivo do hook remove do 58M)
-  [ ] Testar Shuffle All dentro de Album / Artista / Genero / Playlist
-  [ ] Conferir titulos longos (se encostam no icone 35x35)
-  [ ] Uso real por alguns dias (sleep/wake, bateria, reproducao longa, busca A-Z)
-  [ ] Teste opcional com biblioteca ~20k faixas
-  [ ] Opcional para Alpha 2 / Beta: alterar string de versao exibida em
-      "About" para refletir 1.1.2 + ajustes esteticos/funcionais desejados
+  [ ] Confirm via ADB: empty `mount | grep player` and hash eb7f80ca...c102
+      on /usr/project/bin/player (plus `free -m` and `df -h /`)
+  [ ] Delete 1 throwaway track and verify the song list does not shift titles
+      (live validation of the 58M remove hook)
+  [ ] Test Shuffle All inside Album / Artist / Genre / Playlist
+  [ ] Check long titles (ensure no overlap with the 35x35 icon)
+  [ ] Multi-day real usage (sleep/wake, battery, long playback, A-Z search)
+  [ ] Optional ~20k-track library test
+  [ ] Optional for Alpha 2 / Beta: update the version string displayed in
+      "About" to reflect 1.1.2 + desired aesthetic/functional tweaks

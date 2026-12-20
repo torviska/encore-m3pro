@@ -1,18 +1,18 @@
-# RODADA 74 — DUPLO DESBLOQUEIO: CHAVE INGENIC X1000 + ADB SEGURO NATIVO
-Data: 2026-12-20
-ELF verificado: 57_player_original_para_patch.elf
+# ROUND 74 — DUAL UNLOCK: INGENIC X1000 KEY + NATIVE SAFE ADB
+Date: 2026-12-20
+Verified ELF: 57_player_original_para_patch.elf
 SHA-256: 56bd1ad621e50b6bc441cc6471706f8dd3c1873573ba61317255d8dd2fa5d621
 
 ========================================================================
-1. DESBLOQUEIO #1 — CHAVE DE ASSINATURA OFICIAL DE M3Pro.zip IDENTIFICADA
+1. UNLOCK #1 — OFFICIAL M3Pro.zip SIGNING KEY IDENTIFIED
 ========================================================================
-Origem pública: repositório do SDK Ingenic X1000
+Public origin: Ingenic X1000 SDK repository
   https://github.com/YuanhuanLiang/X1000/tree/master/external/recovery/resource/security
   (testkey.x509.pem + testkey.pk8)
 
-Prova criptográfica verificada (20/12/2026):
+Verified cryptographic proof (2026-12-20):
 - Serial:             AB347A68BF364A46
-- Validade:           Oct  4 03:20:35 2016 GMT .. Feb 20 03:20:35 2044 GMT
+- Validity:           Oct  4 03:20:35 2016 GMT .. Feb 20 03:20:35 2044 GMT
 - Cert SHA-256 FP:    86:A8:4A:FF:2D:A0:E2:4D:B2:B7:C9:60:CF:88:CF:73:
                       1F:71:74:F8:60:80:53:37:07:20:EC:21:B1:88:56:31
 - M3Pro otacert SPKI: 1632ccdf2a9e762e8ab3bd4020f5d6970c971ea327ab3e1132ce84a78b095e51
@@ -20,55 +20,52 @@ Prova criptográfica verificada (20/12/2026):
 - Ingenic priv  SPKI: 1632ccdf2a9e762e8ab3bd4020f5d6970c971ea327ab3e1132ce84a78b095e51
 -> INGENIC_TESTKEY_PAIR_MATCH: EXACT_OK
 
-Nota de higiene: o arquivo temporário testkey.pk8 baixado para verificação
-em /tmp foi imediatamente apagado. Nenhuma chave privada está armazenada
-na pasta do projeto.
+Hygiene note: the temporary testkey.pk8 downloaded to /tmp for verification
+was deleted immediately. No private key is stored in the project.
 
-Consequência: podemos assinar pacotes M3Pro.zip compatíveis com o MESMO
-certificado oficial (86:A8:4A:FF...56:31) via 72_signapk_wholefile.py.
+Result: we can sign M3Pro.zip packages matching the exact official
+certificate (86:A8:4A:FF...56:31) via 72_signapk_wholefile.py.
 
 ========================================================================
-2. DESBLOQUEIO #2 — ADB NATIVO, SEGURO E SEM FLASH (M3Pro20200418.bin)
+2. UNLOCK #2 — NATIVE, SAFE, NO-FLASH ADB (M3Pro20200418.bin)
 ========================================================================
-Confirmado diretamente em 57_player_original_para_patch.elf:
-- String .rodata 0x614aa0: "/mnt/sd_0/M3Pro20200418.bin"
-- Xrefs verificadas:
-  * get_setting_count (0x0056c1e8): is_file_exit -> retorna 4 opções
-  * on_item_click     (0x0056c5ec): is_file_exit -> chama show_main_test (0x006800c0)
-  * item_view_draw    (0x0056c81c): is_file_exit -> desenha entrada extra
-- Função enable_adb_debug (0x005371a8, chamada em 0x00565ab0):
-  * Escreve SOMENTE em /sys/class/android_usb/android0/:
+Confirmed directly in 57_player_original_para_patch.elf:
+- .rodata string 0x614aa0: "/mnt/sd_0/M3Pro20200418.bin"
+- Verified xrefs:
+  * get_setting_count (0x0056c1e8): is_file_exit -> returns 4 options
+  * on_item_click     (0x0056c5ec): is_file_exit -> calls show_main_test (0x006800c0)
+  * item_view_draw    (0x0056c81c): is_file_exit -> renders extra entry
+- enable_adb_debug (0x005371a8, called at 0x00565ab0):
+  * Writes ONLY to /sys/class/android_usb/android0/:
       enable = 0
       functions = 'adb'
       idVendor = 18d1
       idProduct = d002
       enable = 1
-  * NÃO chama S90adb! NÃO executa ubiformat! NÃO toca em mtd4!
-  * O /sbin/adbd já roda em loop via S90misc -> /sbin/adbserver.sh.
+  * Does NOT call S90adb! Does NOT run ubiformat! Does NOT touch mtd4!
+  * /sbin/adbd already runs in a loop via S90misc -> /sbin/adbserver.sh.
 
-Procedimento seguro no FiiO M3 Pro (confirmado no ELF + fórum Rockbox):
-  1) Criar arquivo vazio chamado M3Pro20200418.bin na raiz do microSD.
-  2) Colocar em modo USB DAC, plugar USB no PC (macOS ou Linux), deslizar
-     da borda esquerda para sair da tela DAC.
-  3) Ir em Settings -> novo menu extra (Tools) -> 3ª opção -> "ADB".
-  4) O aparelho aparece via USB como 18d1:d002 (Nexus 4 / ADB root shell).
+Safe procedure on the FiiO M3 Pro (confirmed in ELF + Rockbox forum):
+  1) Create an empty file named M3Pro20200418.bin at the root of the microSD card.
+  2) Switch to USB DAC mode, connect USB to PC (macOS or Linux), swipe
+     from the left edge to exit the DAC screen.
+  3) Go to Settings -> extra menu (Tools) -> 3rd option -> "ADB".
+  4) The device appears over USB as 18d1:d002 (Nexus 4 / ADB root shell).
 
-O que isso libera com RISCO ZERO de brick (somente leitura inicialmente):
-  - Backups completos SOMENTE LEITURA:
+What this unlocks with ZERO brick risk (read-only first):
+  - Full READ-ONLY backups:
       adb pull /data/userfs/song.db
       adb pull /usr/project/bin/player
       adb shell "cat /proc/mtd && free -m && df -h"
       adb shell "dd if=/dev/mtdblock2 of=/mnt/sd_0/backup_mtd2_recovery.bin"
-  - Validação da velocidade real, RAM real e SQLite real no hardware!
-  - Teste controlado futuro de 72_player_58m_70_experimental.elf sem
-    precisar flashar system.ubi antes de validar no aparelho.
+  - Real-hardware speed, RAM, and SQLite validation.
+  - Controlled zero-flash mount --bind testing before flashing system.ubi.
 
 ========================================================================
-3. AVISO DE SEGURANÇA (INVIOLÁVEL)
+3. SAFETY NOTICE (NON-NEGOTIABLE)
 ========================================================================
-- Continuar NUNCA executando /etc/init.d/S90adb (contém ubiformat /dev/mtd4 -y).
-- Antes de qualquer teste futuro de escrita ou flash:
-  * fazer backup read-only de song.db, player original e mtdblock2;
-  * manter M3Pro.zip original (fb030a84...) pronto no cartão microSD para
-    recovery oficial (Vol+ + Power com aparelho desligado).
-- Progresso global mantido em 45% (sem tabela de pesos de 19/12).
+- NEVER execute /etc/init.d/S90adb (it contains ubiformat /dev/mtd4 -y).
+- Before any write or flash test:
+  * take read-only backups of song.db, original player, and mtdblock2;
+  * keep the original M3Pro.zip (fb030a84...) ready on the microSD card for
+    official recovery (Vol+ + Power while powered off).
