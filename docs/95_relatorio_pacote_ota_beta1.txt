@@ -1,0 +1,42 @@
+# ROUND 95 — ENCORE M3PRO v1.2.0-beta.1 FINAL SIGNED OTA PACKAGE
+Date: 2026-12-21
+
+Files:
+  Original M3Pro.zip (INTACT)       : fb030a84b59bc02b03a447154fa24ace976649b33533fa63336ccd71131ea932 (59480433 bytes)
+  95_player_encore_alpha4.elf       : 724fa3928d5164b19b3b32a5d26484d605d634e35814aec43084199d2f33b2fa (8650752 bytes)
+  95_img_home_bg_black.png          : 3283abc4345cd44691769f42f98dbe1cb5f2e907dde15d14703c9282dac3cb74 (2059 bytes)
+  95_system_minimal_beta1.ubi       : 9011c8e4737be18b20d06f482c3a767f5af457174c1073ca5697552bf35e5e84 (70090752 bytes, 550.0 active LEBs + 2 erased 0xFF LEBs)
+  95_M3Pro_encore_beta1.zip         : ca6552880350febee43c5239a23c33d2339a1e299d4c5cecf9ebad48bfe04127 (59243651 bytes)
+
+Cryptographic and Structural Proofs:
+  1) Canonical manifest diff (71_rootfs_limpo vs v1.2.0-beta.1):
+       EXACTLY 16 / 2135 entries modified:
+         -F usr/project/bin/player 0775 1010:1010 8140506 56bd1ad6...d621
+         +F usr/project/bin/player 0775 1010:1010 8650752 724fa392...b2fa
+         +F usr/project/res/theme/theme1/home/btn_home_book.png 0664 1010:1010 9430 2c2f06ae...598f
+         +F usr/project/res/theme/theme1/home/img_home_bg.png 0664 1010:1010 2059 3283abc4...cb74
+         +13 localized usr/project/res/language/*/home (category -> Music)
+  2) UBIFS superblock matches stock (min_io=2048, leb=126976, 550 LEBs, LZO, flags=0).
+  3) update000.zip..update005.zip (device.xml, update.xml, x-loader, xImage):
+       100% BIT-FOR-BIT IDENTICAL to stock M3Pro.zip (mtd0/mtd1/mtd2/mtd4 untouched).
+  4) Ingenic X1000 SDK public testkey (testkey.x509.pem + temporary testkey.pk8):
+       Cert SHA-256 FP : 86:A8:4A:FF:2D:A0:E2:4D:B2:B7:C9:60:CF:88:CF:73:1F:71:74:F8:60:80:53:37:07:20:EC:21:B1:88:56:31
+       SPKI SHA-256    : 1632ccdf2a9e762e8ab3bd4020f5d6970c971ea327ab3e1132ce84a78b095e51
+       RSA-2048 Modulus: 64/64 words IDENTICAL to real mtd2 res/key/key.pub (n0inv=0xfb59a363, e=[65537])
+  5) Verification of all 75/75 signatures in 95_M3Pro_encore_beta1.zip:
+       - Outer & inner CRC (testzip)     : 75/75 OK
+       - Whole-file 0xFFFF footer        : 75/75 OK
+       - openssl cms -verify (CERT.RSA)  : 75/75 OK
+       - openssl cms -verify (whole-file): 75/75 OK
+       - PKCS#1 v1.5 SHA-1 vs mtd2 key   : 75/75 OK
+  6) Concatenation system.ubi_001..069 extracted from 95_M3Pro_encore_beta1.zip:
+       SHA-256 == 9011c8e4737be18b20d06f482c3a767f5af457174c1073ca5697552bf35e5e84 (EXACT MATCH)
+  7) Hygiene: temporary /tmp directory with testkey.pk8 deleted;
+       0 private keys stored in /home/antigravity/FiiO-M3Pro.
+
+Official Rollback Procedure (keep on microSD before flashing):
+  1) Copy ORIGINAL M3Pro.zip (SHA-256: fb030a84b59bc02b03a447154fa24ace976649b33533fa63336ccd71131ea932)
+     to the root of the microSD card.
+  2) Power off M3 Pro and hold Vol+ + Power to enter official recovery.
+
+STATUS: 95-OTA-BETA1-FINAL-SIGNED-AND-VERIFIED-OK

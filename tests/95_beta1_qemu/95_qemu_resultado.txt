@@ -1,0 +1,23 @@
+PASS: T1 on_create sets sentinel, idle=1 & calls start_new_job (120ms)
+PASS: T2 glass card tints interior & keeps rounded corner clean
+PASS: T3 glass card skips tint when idle (no ghost box)
+PASS: T4 max_lock_depth == 1 across draw_bg/glass/erase
+PASS: T5 24h mode omits AM/PM (en)
+PASS: T6 24h mode omits AM/PM (zh)
+PASS: T7 12h mode preserves AM/PM
+PASS: T8 playing mode keeps clock/date/battery at 42/126/162
+PASS: T9 idle mode centers clock/date/battery at 292/376/412 (no drift)
+PASS: T10 tick redraws all layers on idle->playing transition
+PASS: T11 About branding Encore M3Pro / FW 1.2.0-beta.1
+PASS: T12 Home Shuffle All label
+PASS: T13 Home Shuffle All 8B stride & block_msg unlock
+PASS: T14 content_on_layout battery idle/playing & glass card +26px bottom
+PASS: T15 120ms marquee short=static, long=clip/restore & +4px scroll
+PASS: T17 marquee tick skips starry card erase & preserves button zone y=620
+PASS: T18 normal card erase paints cached gradient when ADDR_MQ_ONLY_TEXT==0
+PASS: T19 race guard paints FULL glass card after draw_bg (no half-card)
+PASS: T16 on_remove cancels marquee timer cleanly
+PASS: T20 ignore leading 'The ' sort preserves Unknown at index 0
+PASS: T21 effective 3-byte ARTIST_CODE recomputed for A-Z sidebar
+PASS: T22 boundary cases count=0, count=1, has_unknown+count=2 safe no-op
+95-BETA1-QEMU-ALL-OK (22/22 scenarios passed, max_lock_depth=1)
