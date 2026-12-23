@@ -3,64 +3,111 @@
 **Encore M3Pro** is an open-source custom firmware project, binary patchset, UX/UI overhaul, and reproducible OTA packaging pipeline for the **FiiO M3 Pro** DAP (Ingenic X1000E, MIPS32r2/O32, Linux 3.10.14, MiniGUI 3.2, 56 MB usable RAM).
 
 > **Project Disclosure & Heritage:**
-> - **Fork of FiiO's final official release:** Encore M3Pro is a community fork/modification built on top of **FiiO M3 Pro Firmware 1.1.1** (the last official firmware released by FiiO in **2021**).
-> - **AI-assisted development:** This project's reverse engineering, MIPS32 C/assembly patches, QEMU verification harnesses, and OTA signing tooling were developed with **AI assistance** and validated on real FiiO M3 Pro hardware.
-> - **Legal notice:** This repository does **not** distribute proprietary FiiO binaries or `M3Pro.zip` firmware packages. To build an OTA image yourself, you must supply your own official FW 1.1.1 `M3Pro.zip` (`SHA-256: fb030a84b59bc02b03a447154fa24ace976649b33533fa63336ccd71131ea932`). Firmware modifications are performed at your own risk — always keep a copy of the original `M3Pro.zip` for official recovery rollback (`Vol+` + `Power`).
+> - **Fork of FiiO's final official release:** Built on top of **FiiO M3 Pro Firmware 1.1.1** (the last official firmware released by FiiO in **2021**).
+> - **AI-assisted development:** Reverse engineering, MIPS32 C/assembly patches, QEMU verification harnesses, and OTA signing tooling were developed with **AI assistance** and validated on real FiiO M3 Pro hardware.
+> - **Legal notice:** This repository does **not** distribute proprietary FiiO binaries or `M3Pro.zip` firmware packages. To build an OTA image yourself, supply your own official FW 1.1.1 `M3Pro.zip` (`SHA-256: fb030a84b59bc02b03a447154fa24ace976649b33533fa63336ccd71131ea932`). Firmware modifications are performed at your own risk — always keep a copy of the original `M3Pro.zip` for official recovery rollback (`Vol+` + `Power`).
 
 ---
 
-## Installation Guide (`v1.2.0-beta.1`)
+## Screenshots (`v1.3.0-beta.4`)
 
-### Option A — Flash a pre-built signed OTA (recommended)
-1. **Back up & prepare rollback:** Keep a copy of FiiO's official FW 1.1.1 `M3Pro.zip` (`fb030a84...`) on your computer (or on a spare microSD card) so you can always restore stock firmware if needed.
-2. **Download the release package:** Download the signed `M3Pro.zip` (e.g., `95_M3Pro_encore_beta1.zip`) from the release page and **rename it to `M3Pro.zip`**.
+All screenshots captured directly on a real **FiiO M3 Pro** using the built-in `Vol+` + `Power` screenshot shortcut.
+
+| Home (3×2 + Shuffle All) | Quick Menu (opaque buttons) | Lock Screen (Playing) | Lock Screen (Idle) |
+| :---: | :---: | :---: | :---: |
+| ![Home](docs/screenshots/01_home.png) | ![Quick Menu](docs/screenshots/02_quick_menu.png) | ![Lock Screen Playing](docs/screenshots/03_lock_playing.png) | ![Lock Screen Idle](docs/screenshots/04_lock_idle.png) |
+
+| Now Playing (Orange) | Now Playing (Rose) | Now Playing (Marquee + Blue) |
+| :---: | :---: | :---: |
+| ![Now Playing Orange](docs/screenshots/05_now_playing_1.png) | ![Now Playing Rose](docs/screenshots/06_now_playing_2.png) | ![Now Playing Marquee Blue](docs/screenshots/07_now_playing_marquee_blue.png) |
+
+| Artists (`"The "` sort) | Play Settings (Smooth Shuffle) | About (`v1.3.0-beta.4`) | About (`[DEV]` Mode) |
+| :---: | :---: | :---: | :---: |
+| ![Artists Sort](docs/screenshots/11_artists_sort.png) | ![Play Settings](docs/screenshots/08_play_settings_smooth.png) | ![About](docs/screenshots/09_about.png) | ![About DEV](docs/screenshots/10_about_dev.png) |
+
+---
+
+## Installation Guide (`v1.3.0-beta.4`)
+
+### Flash a pre-built signed OTA
+1. **Prepare rollback:** Keep a copy of FiiO's official FW 1.1.1 `M3Pro.zip` (`fb030a84...`) on your computer (or on a spare microSD card).
+2. **Download & rename:** Download `98d_M3Pro_encore_beta4.zip` from the release page and **rename it to `M3Pro.zip`**.
 3. **Copy to microSD root:** Place `M3Pro.zip` in the **root directory** of your microSD card (not inside any subfolder).
-4. **Flash the firmware:**
+4. **Flash:**
    - **From the player UI:** Go to **Settings → Firmware update** and confirm.
-   - **From Official Recovery:** Power off the M3 Pro completely, then hold **`Vol+` + `Power`** until it boots into recovery and applies `M3Pro.zip`.
-5. **Verify installation:** Once the player reboots, open **Settings → About** and confirm it displays **`Encore M3Pro`** / **`FW 1.2.0-beta.1`**.
+   - **From Official Recovery:** Power off completely, then hold **`Vol+` + `Power`** until recovery boots and applies `M3Pro.zip`.
+5. **Verify:** Open **Settings → About** and confirm **`Encore M3Pro`** / **`FW 1.3.0-beta.4`**.
 
-> **Only `mtd3` (`rootfs`) is updated:** `uboot` (`mtd0`), `kernel` (`mtd1`), `recovery` (`mtd2`), and user data (`mtd4`) remain 100% untouched bit-for-bit.
+> **Only `mtd3` (`rootfs`) is updated:** `uboot` (`mtd0`), `kernel` (`mtd1`), `recovery` (`mtd2`), and user data (`mtd4`) remain untouched bit-for-bit.
 
-### Official Rollback to Stock FW 1.1.1
+### Rollback to Stock FW 1.1.1
 1. Copy the **original** FiiO `M3Pro.zip` (`SHA-256: fb030a84b59bc02b03a447154fa24ace976649b33533fa63336ccd71131ea932`) to the root of your microSD card.
-2. Power off the M3 Pro and boot while holding **`Vol+` + `Power`** to enter official recovery.
+2. Power off the M3 Pro and hold **`Vol+` + `Power`** to enter official recovery.
 
 ---
 
-## Everything Implemented Since Official FW 1.1.1 (2021)
+## What's New Since Official FW 1.1.1 (2021)
 
-### 1. Performance & Core Playback (`v1.1.2-alpha.1`)
-- **Single-scan SQLite title cache (`58M`):** Replaces per-row database queries with a single `SELECT ID, TITLE, NAME FROM SONG` scan, heapsort, binary search, and contiguous memory pool (`realloc` shrink-to-fit), plus proper cache invalidation on track removal (`0x005c02f4`) and double-load cleanup. (~26.5× faster on `song_real.db`).
-- **In-place `O(N)` Fisher-Yates shuffle (`70`):** Rewrites `generate_random_idx` (`0x00463e4c..0x00463fec`), eliminating the stock `O(N²)` array-shift loop (~147× faster in QEMU for `N=4,000`) and using `sqlite3_randomness` + unsigned `divu`.
-- **Native `Shuffle All` button in the song-list titlebar (`78`):** Integrated via `create_title_container_win_ex` (`0x0068c360`) in **All Songs** and sub-lists (**Album / Artist / Genre / Playlist**) with `window_block_msg` double-tap protection.
+### Offline Scrobbler & Playback Fixes (`v1.3.0-beta.1` – `v1.3.0-beta.4`)
+- **Offline Scrobbler:** Lightweight 2 s background timer (works with screen on, locked, or off) writing directly to your microSD card when a track meets the official Last.fm rule (duration ≥ 30 s, played ≥ 50% or ≥ 240 s):
+  - `/mnt/sd_0/.scrobbler.log` — standard **Audioscrobbler v1.1** TSV (Last.fm / Rockbox / Pano Scrobbler compatible).
+  - `/mnt/sd_0/.encore_listens.jsonl` — **ListenBrainz JSONL** format with safe JSON escaping.
+- **Zero-dependency uploader script:** [`tools/encore_scrobble_sync.py`](tools/encore_scrobble_sync.py) auto-detects the microSD on macOS/Linux, forces IPv4 (avoiding broken IPv6 timeouts on `api.listenbrainz.org`), supports `--tz-offset`, `--dry-run`, `--archive`, and local deduplication.
+- **True Shuffle `Prev / Rewind` history:** Fixes a stock FW 1.1.1 bug in `get_random_db_pre` (`0x004646fc`) where pressing Previous incremented instead of stepping back. `Prev` and `Next` now move linearly backward and forward through the shuffled queue and update the session counter accurately.
+- **Now Playing counter black-box fix:** Fixes a stock bug in `title_view_on_layout` (`0x005937c0`) where the total count label (`id=4`) added its old bottom offset twice and briefly overlapped the album cover.
+- **Idle lock-screen cover art fix:** Guards `get_cover_using_type()` with `fiolock_is_idle()` in `fiolock_draw_bg()` so stopping playback or disconnecting from USB leaves only the centered clock, date, and battery on the clean dark gradient.
 
-### 2. Lock Screen Overhaul (`v1.1.2-alpha.2` & `v1.1.2-alpha.3`)
-- **Album Art & Apple Music–style dynamic background:** Displays `252×252` rounded cover art above the playback controls over a smooth 4-corner dominant-color gradient extracted from the track's cover art (zero black placeholder box when idle).
-- **Translucent frosted glass controls card:** 70/30 dark tint with a 1 px rim light and `+26 px` bottom padding so playback buttons sit cleanly inside the card.
-- **Idle vertical centering:** When nothing is playing, the clock, date, and battery icon automatically center vertically (`y = 292 / 376 / 412`) and return cleanly to `42 / 126 / 162` on playback.
-- **24-hour clock cleanup:** Automatically strips the trailing `AM/PM` indicator when the system clock is set to 24-hour mode.
-- **Smooth `120 ms` horizontal marquee scrolling:** Long track titles and artist names scroll smoothly across the lock screen using native `create_timer_service` + `start_new_job` (`+4 px / 120 ms`, 6-tick pause), with a race-condition guard (`ADDR_CARD_BG_VALID`) that preserves `Prev / Play / Next` buttons with zero flicker.
+### Now Playing, Controls & Developer Tools (`v1.2.1-beta.1` – `v1.2.2-beta.3`)
+- **Dynamic cover-colored progress bar:** Recolors the Now Playing progress bar (`control_2sec_view`) to match each album cover's dominant accent color while keeping the white thumb, unfilled track, and stock audio-format badge (`FLAC | 44.1 kHz | 16 bit [SQ]`) intact.
+- **Now Playing horizontal marquee scrolling:** Long track titles and artist/album names scroll smoothly instead of truncating statically.
+- **Smart / Genre-Aware Shuffle (`Smooth shuffle`):** Play Settings item 9 toggle (`ON`/`OFF`, localized in all 13 firmware languages) that dynamically reads `GENRE` and `ARTIST` from `song.db` to avoid jarring jumps while reducing artist repeats.
+- **Shuffle All session counter (`N/total`):** Centered, persists across tracks, and decrements on `Previous`.
+- **Hardware screenshot shortcut (`Vol+` + `Power`):** Saves `340×800` 24-bit BMPs to `/mnt/sd_0/screenshots/encore_XXXX.bmp`. Volume popup suppressed on both `Vol+` and `Vol-` (live volume updates cleanly in the topbar).
+- **Android-style 7-tap Developer menu:** Tapping **FW** 7 times in **Settings → About** toggles **`[DEV]`** and the **`Tool`** (ADB) entry in Settings (default OFF, persisted in `/data/userfs/encore_dev_tools`; retains `M3Pro20200418.bin` SD fallback).
+- **Persistent microSD dev boot:** `play.sh` supports `/data/dev_boot_sd` + `/mnt/sd_0/player_dev` for testing builds without reflashing NAND.
+- **Low-latency lock screen refresh & redesigned buttons:** Song-key + cover-signature poll every 240 ms plus instant trigger on track change. Larger, opaque dark-slate `Prev / Play / Pause / Next` buttons prevent Play/Pause bleed-through in the swipe-down quick menu.
 
-### 3. Home Menu, Navigation & Localization (`v1.1.2-alpha.3` & `v1.2.0-beta.1`)
-- **Clean 3×2 Home Menu + Direct `Shuffle All`:** Removed Calculator, E-book, and Photo Gallery apps globally (including their swipe-down quick-menu shortcuts, leaving Recorder centered at `x=134`) and added a ruby-red **`Shuffle All`** shortcut directly on the Home screen.
-- **Renamed `Category` → `Music` across all 13 firmware languages:** Localized in `cz`, `de`, `en`, `es`, `fr`, `it`, `ja`, `ko`, `po`, `ru`, `th`, `zh_CN`, and `zh_TW`.
-- **Solid `#000000` Home screen background (`v1.2.0-beta.1`):** Replaces the stock 280 KB starry wallpaper with a clean 2.1 KB pure-black OLED-friendly background.
-- **iPod-style Artist sorting (`v1.2.0-beta.1`):** Ignores leading `"The "` (case-insensitive) when sorting the Artists list (e.g., `"The Beatles"` under `B`, `"The Abruptors"` under `A`) and recomputes the 3-byte `ARTIST_CODE` in memory so the **A–Z quick-search sidebar** matches — with **zero `song.db` rescan required** and `"Unknown"` preserved at index `0`.
-- **Custom About branding:** Displays `Encore M3Pro` / `FW 1.2.0-beta.1` in **Settings → About**.
+### Performance, Lock Screen & Home Menu (`v1.1.2-alpha.1` – `v1.2.0-beta.1`)
+- **Single-scan SQLite title cache (`58M`):** ~26.5× faster on `song_real.db`.
+- **In-place `O(N)` Fisher-Yates shuffle (`70`):** ~147× faster in QEMU for `N=4,000`, using `sqlite3_randomness`.
+- **Native `Shuffle All` button:** Added to song-list titlebars and directly on the clean **3×2 Home menu**.
+- **Apple Music–style lock screen:** `252×252` rounded cover art, 4-corner dynamic gradient, frosted glass controls card, idle vertical centering, 24-hour AM/PM removal, and `120 ms` horizontal marquee scrolling.
+- **Clean Home & 13-language localization:** Removed Calculator, E-book, and Photo Gallery globally; solid `#000000` OLED-friendly Home background; renamed `Category` → `Music` in all 13 firmware languages.
+- **iPod-style Artist sorting:** Ignores leading `"The "` (case-insensitive) and recomputes `ARTIST_CODE` in memory for the A–Z sidebar without rescanning `song.db`.
 
 ---
 
-## Validation Status (`v1.2.0-beta.1`)
+## Syncing Offline Scrobbles (macOS / Linux)
 
-- **Off-device (`qemu-mipsel` & static audits):**
-  - `95_harness_qemu.elf`: **22/22 scenarios passed** (`95-BETA1-QEMU-ALL-OK, max_lock_depth=1`), covering lock screen rendering, 24h mode, idle centering, `120 ms` marquee + race guard, Home Shuffle All, About branding, and `"The "`-ignoring Artist sort + A–Z code recomputation.
-  - Real `song_real.db` sanity check (`139` distinct artists, `15` starting with `"The "`): verified exact iPod ordering and `ARTIST_CODE` mapping.
-  - Regression audit: `2,146 / 2,146` bytes from `58M + 70 + 78` intact; only `3` additional base-text bytes (`0x5b5d18..0x5b5d1a`) changed vs `v1.1.2-alpha.3`.
-  - UBIFS: `70,090,752 B` (`550` active LEBs + `2` erased `0xFF` LEBs, `min_io=2048`, `LZO`, `flags=0`), canonical manifest shows **exactly `16 / 2,135`** modified entries.
-  - OTA signing: **75/75** `update*.zip` verified (`openssl cms -verify -binary` + PKCS#1 v1.5 RSA-2048 against real `res/key/key.pub` extracted from `mtd2`).
-- **Real hardware (FiiO M3 Pro):**
-  - Tested live via `mount --bind` and **permanently flashed to NAND (`mtd3`) via signed OTA** — confirmed working: solid black Home screen, iPod-style `"The "` Artist sorting + A–Z sidebar, lock screen album art/marquee, Shuffle All, and `FW 1.2.0-beta.1` in About.
+```zsh
+python3 tools/encore_scrobble_sync.py --tz-offset -3600 --dry-run
+export LISTENBRAINZ_TOKEN="YOUR_TOKEN"
+python3 tools/encore_scrobble_sync.py --tz-offset -3600 --archive
+```
+
+- Use `--tz-offset -3600` for UTC+1 (CET) or `-7200` for UTC+2 (CEST); omit if your RTC is already UTC.
+- On macOS with Python.org installers, run `"/Applications/Python 3.14/Install Certificates.command"` once if you see an SSL verification error.
+
+---
+
+## Validation Status (`v1.3.0-beta.4`)
+
+- **QEMU (`98d_harness_qemu.elf`):** **35/35 scenarios passed** (`max_lock_depth=1`), covering lock screen rendering, 24h mode, idle centering, marquee + race guard, Home Shuffle All, `"The "` Artist sort, screenshot shortcut, Vol+ popup deferral, Now Playing dynamic seek bar (`bar_h=7`), Smart Shuffle, 7-tap Dev menu, Offline Scrobbler (`<30s` skip, 50% rule, 240 s cap, no double-scrobble), and linear Shuffle Prev/Next wrap-around.
+- **Patch audit:** `313` modified bytes inside the `78_` span (`0` unauthorized), `DYNAMIC` section identical to base, `PT_LOAD filesz == memsz` aligned to `0x00b40000`.
+- **OTA signing:** **75/75** `update*.zip` verified (`openssl cms -verify` + PKCS#1 v1.5 RSA-2048 against real `mtd2` `res/key/key.pub`).
+- **Real hardware (FiiO M3 Pro):** Flashed to NAND (`mtd3`) via signed OTA and validated across all screens shown above.
+
+---
+
+## Hash Reference (`v1.3.0-beta.4`)
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Original `M3Pro.zip` (FW 1.1.1) | `fb030a84b59bc02b03a447154fa24ace976649b33533fa63336ccd71131ea932` |
+| Original `player` (FW 1.1.1) | `56bd1ad621e50b6bc441cc6471706f8dd3c1873573ba61317255d8dd2fa5d621` |
+| Patched `player` (`98d_player_encore_beta4.elf`) | `806b18b4785b4dfa5cdf116f1dbd883caa33a24ed634292ff493b5b4573bc4cd` |
+| Minimal `system.ubi` (`98d_system_minimal_beta4.ubi`) | `f2b266daba99a5632d90b734be5fcb034b72d6e111da1b7bdbf5e1f83422fa63` |
+| Signed OTA (`98d_M3Pro_encore_beta4.zip`) | `8c1b8ad11f18dbbebec84c0c552f5ea54819a5d2795ce307bccb62470e172c8a` |
 
 ---
 
@@ -68,56 +115,32 @@
 
 ```text
 patches/
-  58m_title_cache/       # MIPS32 C helper + linker script + Python patcher + hashes
-  70_shuffle_oN/         # Fisher-Yates O(N) in MIPS32 C + linker script
-  78_shuffle_all_btn/    # Shuffle All titlebar button in MIPS32 asm + linker script + patcher
-  95_encore_beta1/       # Encore M3Pro v1.2.0-beta.1 unified C module, linker script, patcher, icons & 13-lang strings
+  58m_title_cache/       # Single-scan SQLite title cache
+  70_shuffle_oN/         # Fisher-Yates O(N) shuffle
+  78_shuffle_all_btn/    # Titlebar Shuffle All button
+  95_encore_beta1/       # v1.2.0-beta.1 unified patchset
+  98_encore_beta4/       # v1.3.0-beta.4 unified C module, linker script, patcher, play.sh, 13-lang strings & lock icons
 tools/
-  72_signapk_wholefile.py            # SignApk whole-file verifier/signer (0xFFFF footer)
-  79_build_and_sign_ota.py           # v1.1.2-alpha.1 OTA packager
-  95_build_and_sign_ota.py           # v1.2.0-beta.1 OTA packager + 75/75 verification vs mtd2 key.pub
-  67_gerar_songdb_sintetico_de_pasta.py
+  encore_scrobble_sync.py            # Offline Scrobbler uploader (ListenBrainz + Last.fm, IPv4-forced)
+  98d_build_and_sign_ota.py          # v1.3.0-beta.4 OTA packager + 75/75 signature verifier
+  72_signapk_wholefile.py            # SignApk whole-file verifier/signer
 tests/
-  58m_qemu/              # QEMU suite (21 scenarios)
-  58m_sqlite/            # Host libsqlite3 + ASan/UBSan suite
-  70_shuffle_qemu/       # QEMU Fisher-Yates O(N) benchmark/validation
-  78_shuffle_btn_qemu/   # QEMU Shuffle All button suite (12 scenarios)
-  95_beta1_qemu/         # QEMU v1.2.0-beta.1 unified suite (22 scenarios)
-docs/                    # Technical reports and SHA-256 manifests
-BACKLOG.md               # Future roadmap and confirmed feature specs
+  98_beta4_qemu/         # Unified 35-scenario QEMU verification harness
+docs/
+  screenshots/           # Real hardware screenshots (Vol+ + Power)
+BACKLOG.md               # Roadmap and completed milestones
 ```
-
----
-
-## Hash Reference (`v1.2.0-beta.1`)
-
-| Artifact | SHA-256 |
-| --- | --- |
-| Original `M3Pro.zip` (FW 1.1.1) | `fb030a84b59bc02b03a447154fa24ace976649b33533fa63336ccd71131ea932` |
-| Original `player` (FW 1.1.1) | `56bd1ad621e50b6bc441cc6471706f8dd3c1873573ba61317255d8dd2fa5d621` |
-| Patched `player` (`v1.2.0-beta.1`) | `724fa3928d5164b19b3b32a5d26484d605d634e35814aec43084199d2f33b2fa` |
-| Solid black Home BG (`95_img_home_bg_black.png`) | `3283abc4345cd44691769f42f98dbe1cb5f2e907dde15d14703c9282dac3cb74` |
-| Minimal `system.ubi` (`v1.2.0-beta.1`) | `9011c8e4737be18b20d06f482c3a767f5af457174c1073ca5697552bf35e5e84` |
-| Signed OTA (`95_M3Pro_encore_beta1.zip`) | `ca6552880350febee43c5239a23c33d2339a1e299d4c5cecf9ebad48bfe04127` |
-
-> **Note on script paths:** Python build scripts reference the local development workspace path (`/home/antigravity/FiiO-M3Pro`). Adjust the `BASE` constant if running from another directory.
 
 ---
 
 ## Safety Rules
 
 - **NEVER** run `/etc/init.d/S90adb` on the M3 Pro (that script executes `ubiformat /dev/mtd4 -y`).
-- See [docs/74_relatorio_desbloqueio_adb_e_chave_ingenic.txt](docs/74_relatorio_desbloqueio_adb_e_chave_ingenic.txt) for details on native ADB mode (`M3Pro20200418.bin`) and the public Ingenic X1000 SDK `testkey`.
+- See [docs/74_relatorio_desbloqueio_adb_e_chave_ingenic.txt](docs/74_relatorio_desbloqueio_adb_e_chave_ingenic.txt) for native ADB access details.
 
 ## Roadmap
 
-See [BACKLOG.md](BACKLOG.md) for upcoming work, including:
-- Now Playing horizontal marquee scrolling & dynamic cover color / quality badge
-- Offline Scrobbler (Last.fm `.scrobbler.log` + ListenBrainz)
-- Bit-Perfect EQ audit & mode
-- Configurable Crossfade (`<= 4s`, Shuffle All only), Smart / Genre-Aware Shuffle, and Shuffle session counter (`1 / N`)
-- Persistent microSD dev build boot & hardware screenshot shortcut
-
-## License
-
-Original patches, tools, tests, and documentation are licensed under the [MIT License](LICENSE). FiiO and Ingenic firmware images, assets, and trademarks belong to their respective owners.
+See [BACKLOG.md](BACKLOG.md) for remaining work:
+- Configurable Crossfade (`<= 4s`, Shuffle All only)
+- Optional on-device **Most Played** view
+- **Bit-Perfect EQ** pipeline audit & mode
