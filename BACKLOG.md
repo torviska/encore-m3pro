@@ -1,14 +1,14 @@
 # Encore M3Pro — Evolution Backlog
 
-> Current validated hardware release candidate: **`v1.3.0-beta.4`** (`98d_M3Pro_encore_beta4.zip`, QEMU 35/35 passed, `max_lock_depth=1`, 75/75 OTA signatures verified).
+> Current validated hardware release candidate: **`v1.4.0-beta.1`** (`108_M3Pro_encore_beta9.zip`, SHA-256 `81c5f87c74156b1627fef99be51a4a8a33327daffa5735fe4cd377b82c30c4f3`, `fakeroot` + `-c 2048` superblock match, 75/75 OTA signatures verified).
 
 ## Remaining Priorities (Not Started Yet)
-1. **Crossfade / Fade between tracks (`#9`)** — fade out the outgoing track and fade in the incoming track with user-selectable fixed presets up to **4s max** (or lower if constrained by the 56 MB RAM budget).
+1. **Duplicate track remover script** — companion CLI script (zero external deps, `--dry-run` default) to scan the microSD music library and/or `song.db` and safely report/remove duplicate audio tracks (matching by audio hash/size + normalized artist/title metadata, preferring higher quality lossless copies when duplicates exist).
+2. **Crossfade / Fade between tracks (`#9`)** — fade out the outgoing track and fade in the incoming track with user-selectable fixed presets up to **4s max** (or lower if constrained by the 56 MB RAM budget).
    - *Confirmed specs:* **Shuffle All only**; manual skip (`Next` / `Previous`) switches immediately with no fade.
    - *Technical note:* full audio-engine audit required (dual-decoder overlap vs. single-decoder fade-out/fade-in fallback); confirm auto-bypass for Bit-Perfect EQ / DSD during that audit.
-2. **Most Played UI / SQLite play counters (`#14` part 2)** — Offline Scrobbler logs (`.scrobbler.log` + `.encore_listens.jsonl`) and uploader script (`tools/encore_scrobble_sync.py`) are done; an optional on-device "Most Played" view/counter remains.
-3. **Bit-Perfect EQ option** — requires a full audio pipeline audit before implementation.
-4. **Release & Documentation polish** — update README with clean hardware screenshots (`Vol+` + `Power`), write a short English release note, and publish `v1.3.0-beta.4` (or `v1.3.0`) on GitHub when ready.
+3. **Most Played UI / SQLite play counters (`#14` part 2)** — Offline Scrobbler logs (`.scrobbler.log` + `.encore_listens.jsonl`) and uploader script (`tools/encore_scrobble_sync.py`) are done; an optional on-device "Most Played" view/counter remains.
+4. **Bit-Perfect EQ option** — requires a full audio pipeline audit before implementation.
 
 ## Cross-Cutting Requirements
 - **Full Localization (all 13 firmware languages):** every new menu item, toggle, label, and Settings option must be translated into all 13 native FW 1.1.1 language packs (`cz`, `de`, `en`, `es`, `fr`, `it`, `ja`, `ko`, `po`, `ru`, `th`, `zh_CN`, `zh_TW`) before signing any release.
@@ -36,3 +36,8 @@
 - **Shuffle Prev/Rewind linear cursor fix** (`v1.3.0-beta.2`, Round 98b) — fixes stock `get_random_db_pre` bug that incremented instead of stepping back.
 - **Now Playing counter `id=4` double-bottom black square fix** (`v1.3.0-beta.3`, Round 98c) — 1-instruction fix at `0x005937c0` (`move v1, v0`).
 - **Idle lock-screen stale cover art fix** (`v1.3.0-beta.4`, Round 98d) — guards `get_cover_using_type()` with `fiolock_is_idle()` in `fiolock_draw_bg`.
+- **Now Playing MP3/lossy bitrate (`kbps`) display** (`v1.4.0-beta.1`, Round 99) — hooks `update_play_code_info` (`0x0058b5b8`) to show `kbps` for `MP3`/`OGG`/`AAC` (MPEG1/2/2.5 Layer III frame header bitrate for CBR, `Xing` header average for VBR) while leaving lossless formats untouched.
+- **Home Grid `Recent Albums` (last 10 added)** (`v1.4.0-beta.1`, Rounds 105–107) — re-enables Home slot `id=7` (7-icon grid) with custom crimson/white icon (`btu_home_counter.png`), translated across all 13 languages, reusing native `show_album_win_ex(1, 0, 0, 0)` ordered by `MAX(ADD_TIME) DESC, MAX(ID) DESC LIMIT 10` so newest albums appear at the top. Packed with `fakeroot` (`2136/2136`) + `-c 2048` matching stock UBIFS geometry.
+- **Incremental / Delta Media Library Scan *(inspired by Sonix OS)*** (`v1.4.0-beta.1`, Rounds 106–108) — snapshots `SELECT ID, PATH FROM SONG` into a compact open-addressing hash table (`16 B/slot`), skips already-indexed `/mnt/sd_0/` paths in `addToFileQ` (`0x004e2abc`), preserves `SONG` rows, and prunes deleted rows safely in a single SQLite transaction (ignores internal `/data/userfs/song/Epic Trailer Theme.flac` in counters and aborts pruning on cancel or 0 SD tracks seen).
+- **1%-step AXP192 Battery Percentage Readout** (`v1.4.0-beta.1`, Rounds 107–108) — hooks both `get_current_battery_text()` call sites (`0x0066757c`, `0x0066f85c`) to read `/sys/class/power_supply/battery/voltage_now` (mV) and `/sys/class/power_supply/usb/online` with a 5 s cache, 11-point 1S Li-ion OCV curve (`3400–4180 mV`), `-60 mV` charge compensation, EMA smoothing, and monotonic anti-bounce guard.
+- **Safe Boot/Config-Reload Volume Cap (`max 20`)** (`v1.4.0-beta.1`, Round 108) — hooks `init_hardware()` (`0x004244d0`, `0x00424504`) and `load_config_cb()` (`0x00434ab4`, `0x00434ad0`) to clamp startup/reload volume to `20` (prevents `60` blasts after reboot or USB disconnect while keeping normal `Max volume` control during playback).

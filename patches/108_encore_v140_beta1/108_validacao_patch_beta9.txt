@@ -1,0 +1,34 @@
+# ROUND 85 — ENCORE M3PRO v1.1.2-alpha.3 (LOCK SCREEN POLISH + APP REMOVAL)
+78_base    SHA-256 : eb7f80cadecfde0d6b816dbfee1c368b34b202e11ea2dc2734c04eb2428dc102 (8140506 bytes)
+85_blob    SHA-256 : b15511b5fedb40da24941b54cc1ed598132dd297014432deb0277a03a2619fbd (34928 / 65536 bytes, free=30608 bytes)
+85_patched SHA-256 : 66997fd3848943aa1df8cc10adf44f873009b464946cc01c603eb2fbae3c05e8 (8650752 bytes)
+
+Module symbols (VA 0x00b30000):
+  fiolock_draw_bg             @ 0x00b30000
+  fiolock_erase_part          @ 0x00b30ea4
+  fiolock_draw_glass_card     @ 0x00b311b0
+  fiolock_on_create_hook      @ 0x00b31de8
+  fiolock_on_remove_hook      @ 0x00b31f90
+  fiolock_tick_hook           @ 0x00b31ff4
+  fiolock_fmt_date            @ 0x00b322b0
+  fiolock_set_clock_rect      @ 0x00b32400
+  fiolock_draw_date_text      @ 0x00b32488
+  fiolock_get_battery_view    @ 0x00b3254c
+  fiolock_about_model         @ 0x00b3273c  ("Encore M3Pro")
+  fiolock_about_fw            @ 0x00b3279c  ("FW 1.1.2-alpha.3")
+  fiohome_shuffle_name        @ 0x00b32880  ("Shuffle All")
+  fiohome_shuffle_all_onclick @ 0x00b328dc
+
+Round 85 changes:
+  1. Idle lock screen centering: clock/date/battery shift +250 px when idle.
+  2. 24h mode AM/PM removal: trailing " %s" omitted when get_time_mode() != 1.
+  3. Glass controls card: translucent 70/30 dark frosted card + 1 px rim light.
+  4. Swipe-down quick menu: Calculator & E-book removed; Recorder centered (x=134).
+  5. App entrypoints disabled globally: Calculator, E-book, Photo Gallery return 0.
+
+Audit:
+  Modified bytes inside 78_ span  : 373 (0 unauthorized)
+  DYNAMIC section                 : IDENTICAL to 78_
+  PT_LOAD filesz==memsz & aligned : OK (elf_bss=elf_brk=0x00b40000)
+
+STATUS: 85-ALPHA3-AUDIT-OK
